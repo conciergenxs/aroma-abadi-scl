@@ -2020,10 +2020,15 @@ function TablePagination({
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-xs">
       <div className="flex items-center gap-2 text-muted-foreground">
         <span>Rows per page</span>
+        {/* scl-native-select, like every other pager here: left as a bare
+            native select, Chrome draws its own arrow in a gutter it sizes
+            itself, which left the value and the chevron adrift at the right
+            of a box wider than the number in it. */}
         <select
           value={perPage}
           onChange={(e) => onPerPageChange(Number(e.target.value))}
-          className="h-7 rounded-md border border-border bg-card/60 px-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary/40"
+          aria-label="Rows per page"
+          className="scl-native-select h-7 rounded-md border border-border bg-card/60 pl-2 pr-5 text-xs focus:outline-none focus:ring-1 focus:ring-primary/40"
         >
           {[10, 20, 30, 40, 50].map((n) => (
             <option key={n} value={n}>

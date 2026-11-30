@@ -80,8 +80,7 @@ export const DIAL_COUNTRIES: DialCountry[] = [
   { iso: "NG", name: "Nigeria", dial: "+234", flag: "🇳🇬" },
 ];
 
-export const DEFAULT_DIAL_COUNTRY =
-  DIAL_COUNTRIES.find((c) => c.iso === "ID") ?? DIAL_COUNTRIES[0];
+export const DEFAULT_DIAL_COUNTRY = DIAL_COUNTRIES.find((c) => c.iso === "ID") ?? DIAL_COUNTRIES[0];
 
 /** Longest dial code first, so +62 never wins a number that starts +673. */
 const BY_LENGTH = [...DIAL_COUNTRIES].sort((a, b) => b.dial.length - a.dial.length);
