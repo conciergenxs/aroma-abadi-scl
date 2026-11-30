@@ -247,10 +247,11 @@ function AudienceSection({ audience }: { audience: AudienceReading }) {
             Breakpoints were tried first and could not express it — Tailwind
             sorts a min-[1400px] variant, and even a theme breakpoint, ahead
             of sm and lg, so the smaller rule won at every width.
-            The floor went 195 -> 200 when the rule gained a little more air
-            either side: the tile needs the width back, or five across at
-            1400 would have had two pixels to spare. */}
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3 p-4 stagger">
+            The floor went 195 -> 210 when the rule gained a little more air
+            either side. 200 still fitted five across at 1400, but with two
+            pixels to spare, and the labels cannot wrap any more, so the
+            next pixel would have been clipped rather than folded. */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3 p-4 stagger">
           {tiles.map((t) => (
             <MetricStat
               key={t.label}
