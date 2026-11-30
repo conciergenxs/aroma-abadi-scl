@@ -505,6 +505,13 @@ function OrdersSection({ orders }: { orders: OrdersAndSales }) {
                     axisLine={false}
                     allowDecimals={false}
                   />
+                  {/* 120, not 100. A brand name is one line and has to stay
+                      one line, and at 100 the axis gave "Dolce & Gabbana"
+                      exactly the 90px it measures — flush against the edge
+                      with nothing to spare, so the next name a brand
+                      manager adds would have been cut off rather than
+                      wrapped. The width comes out of the bars, which have
+                      it. */}
                   <YAxis
                     type="category"
                     dataKey="brand"
@@ -512,7 +519,7 @@ function OrdersSection({ orders }: { orders: OrdersAndSales }) {
                     tick={axisTick}
                     tickLine={false}
                     axisLine={false}
-                    width={100}
+                    width={120}
                   />
                   <Tooltip
                     cursor={{ fill: cursorFill }}
