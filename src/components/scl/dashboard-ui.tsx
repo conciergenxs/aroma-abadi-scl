@@ -311,7 +311,7 @@ export function MetricStat({
           // rule between them. A dash between the figures and one date line
           // under both left the reader to work out which number belonged to
           // which end; this way nothing has to be matched up.
-          <div className="flex items-stretch gap-2 min-w-0">
+          <div className="flex items-stretch gap-2.5 min-w-0">
             <div className="min-w-0">
               <div className={VALUE_RANGE}>{valueRange.from}</div>
               <div className="mt-0.5 whitespace-nowrap text-[12px] text-muted-foreground opacity-75">

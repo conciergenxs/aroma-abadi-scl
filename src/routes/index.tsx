@@ -246,8 +246,11 @@ function AudienceSection({ audience }: { audience: AudienceReading }) {
             five across on a wide screen, two on a tablet, one on a phone.
             Breakpoints were tried first and could not express it — Tailwind
             sorts a min-[1400px] variant, and even a theme breakpoint, ahead
-            of sm and lg, so the smaller rule won at every width. */}
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(195px,1fr))] gap-3 p-4 stagger">
+            of sm and lg, so the smaller rule won at every width.
+            The floor went 195 -> 200 when the rule gained a little more air
+            either side: the tile needs the width back, or five across at
+            1400 would have had two pixels to spare. */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3 p-4 stagger">
           {tiles.map((t) => (
             <MetricStat
               key={t.label}
@@ -292,6 +295,7 @@ function BroadcastSection({ broadcast }: { broadcast: BroadcastMetrics }) {
             label="Broadcast Sent"
             value={fmtNum(broadcast.broadcastSent)}
             sub={`across ${fmtNum(broadcast.campaignsSent)} broadcasts`}
+            subDim
             info="Number of broadcast messages sent."
           />
           <MetricStat
