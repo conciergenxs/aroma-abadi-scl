@@ -47,8 +47,8 @@ export const TX_JOURNEY: TxStatus[] = [
  *
  * There is no second, longer name for a status any more. One status, one
  * label, used everywhere: the table, the peek and the message all say
- * "On Shipment", so nobody has to work out whether "On the Way to You" is
- * name is the same stage or a different one.
+ * "On Shipment", so nobody has to work out whether a second, longer name
+ * is the same stage or a different one.
  *
  * The sentence is not printed under the chip either. It explains what the
  * stage means rather than saying anything about this particular order, so
