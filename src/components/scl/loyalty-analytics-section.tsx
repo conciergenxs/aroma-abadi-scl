@@ -300,7 +300,7 @@ function TierDonut({ tierFilter }: { tierFilter: TierFilter }) {
               labelStyle={chartLabelStyle}
               itemStyle={chartItemStyle}
               formatter={(v: number, n: string) => [
-                `${fmtNum(v)} members (${((v / total) * 100).toFixed(1)}%)`,
+                `${fmtNum(v)} members (${fmtPctDec(v / total)})`,
                 n,
               ]}
             />
@@ -879,7 +879,7 @@ export function CrmLoyaltyAnalytics() {
             sub={
               nm.applies
                 ? nm.hasPreviousPeriod
-                  ? `${nm.deltaPct >= 0 ? "+" : ""}${(nm.deltaPct * 100).toFixed(1)}% vs previous period`
+                  ? `${nm.deltaPct >= 0 ? "+" : ""}${fmtPctDec(nm.deltaPct)} vs previous period`
                   : "No prior period in range"
                 : `Always starts at ${TIER_LABEL.Bronze}`
             }
@@ -904,7 +904,7 @@ export function CrmLoyaltyAnalytics() {
             value={fmtPct(tu.value)}
             sub={
               tu.hasPreviousPeriod
-                ? `${tu.deltaPct >= 0 ? "+" : ""}${(tu.deltaPct * 100).toFixed(1)}% vs previous period`
+                ? `${tu.deltaPct >= 0 ? "+" : ""}${fmtPctDec(tu.deltaPct)} vs previous period`
                 : "No prior period in range"
             }
             accent={tu.hasPreviousPeriod ? (tu.deltaPct >= 0 ? "up" : "down") : undefined}

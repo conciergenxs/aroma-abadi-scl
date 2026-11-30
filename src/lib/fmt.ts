@@ -76,3 +76,24 @@ export function fmtNum(n: number) {
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
+
+/**
+ * A number with a fractional part, written the Indonesian way: the dot
+ * groups thousands and the comma marks the decimal.
+ *
+ * Both were a dot until now, which made the same character mean two things
+ * on one screen: "3.180" is three thousand while "98.1%" is ninety-eight
+ * point one, and nothing but the % told them apart. Every figure that can
+ * carry a fraction goes through here so the two can never be confused
+ * again.
+ */
+export function fmtDec(n: number, digits = 1) {
+  const [whole, frac] = n.toFixed(digits).split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return frac ? `${grouped},${frac}` : grouped;
+}
+
+/** A rate as a percentage, e.g. 98,1%. */
+export function fmtPctDec(n: number, digits = 1) {
+  return `${fmtDec(n * 100, digits)}%`;
+}

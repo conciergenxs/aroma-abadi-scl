@@ -115,14 +115,14 @@ function BroadcastListPage() {
     return [
       {
         l: "Delivery Rate",
-        v: totalReach ? `${((totalDelivered / totalReach) * 100).toFixed(1)}%` : "—",
+        v: totalReach ? fmtPctDec(totalDelivered / totalReach) : "—",
         period: "Lifetime",
         icon: CheckCheck,
         hint: "Rate of broadcast messages received by contacts (Reach ÷ Sent). Measured across every broadcast ever sent.",
       },
       {
         l: "Read Rate",
-        v: totalDelivered ? `${((totalRead / totalDelivered) * 100).toFixed(1)}%` : "—",
+        v: totalDelivered ? fmtPctDec(totalRead / totalDelivered) : "—",
         period: "Lifetime",
         icon: Eye,
         hint: "Rate of broadcast messages read by contacts. Measured across every broadcast ever sent.",

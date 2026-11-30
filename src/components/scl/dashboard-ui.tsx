@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { fmtNum } from "@/lib/fmt";
+import { fmtNum, fmtPctDec } from "@/lib/fmt";
 import { Info } from "lucide-react";
 import { Tooltip as InfoTooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -99,7 +99,7 @@ export const VALUE_RANGE = "text-xl font-semibold tracking-tight stat-value";
 export const CAPTION = "text-[11px] font-medium uppercase tracking-wide text-muted-foreground";
 
 export function fmtPct(n: number, digits = 1) {
-  return `${(n * 100).toFixed(digits)}%`;
+  return fmtPctDec(n, digits);
 }
 
 /** The element's own width, kept current as the window resizes. The trend

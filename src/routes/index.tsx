@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fmtIDR, fmtNum } from "@/lib/fmt";
+import { fmtDec, fmtIDR, fmtNum } from "@/lib/fmt";
 import { AppShell, SectionCard } from "@/components/scl/app-shell";
 import { useTransactionsStore } from "@/components/scl/transactions-store";
 import {
@@ -452,7 +452,7 @@ function OrdersSection({ orders }: { orders: OrdersAndSales }) {
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={(v: number) =>
-                      v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}jt` : fmtNum(v)
+                      v >= 1_000_000 ? `${fmtDec(v / 1_000_000)}jt` : fmtNum(v)
                     }
                   />
                   <Tooltip
@@ -549,7 +549,7 @@ function AveragesSection({ averages }: { averages: ReturnType<typeof computeAver
           <MetricStat
             icon={Repeat}
             label="Avg. Messages Between Transactions"
-            value={avgMessagesBetweenTransaction.toFixed(1)}
+            value={fmtDec(avgMessagesBetweenTransaction)}
             info="Average number of messages sent between transactions."
           />
           <MetricStat
@@ -567,7 +567,7 @@ function AveragesSection({ averages }: { averages: ReturnType<typeof computeAver
           <MetricStat
             icon={ShoppingBasket}
             label="Avg. Basket Size"
-            value={averages.avgBasketSize.toFixed(1)}
+            value={fmtDec(averages.avgBasketSize)}
             sub="items / order"
             subInline
             info="Average number of items per order (Qty Sold ÷ Orders)."
