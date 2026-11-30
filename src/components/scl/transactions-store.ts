@@ -43,40 +43,32 @@ export const TX_JOURNEY: TxStatus[] = [
 ];
 
 /**
- * What each status is called where there is room, and what it tells the
- * customer.
+ * What each status tells the customer, in the words they read in WhatsApp.
  *
- * A chip in a table cell gets the short name — it has to sit beside five
- * other columns. A side peek or a detail page has a line to spare, so it
- * shows the long name and the sentence underneath, which is the same sentence
- * the customer reads in WhatsApp. One table, so the two can never drift.
+ * There is no second, longer name for a status any more. One status, one
+ * label, used everywhere: the table, the peek and the message all say
+ * "On the Way", so nobody has to work out whether "On the Way to You" is
+ * the same stage or a different one.
+ *
+ * The sentence is not printed under the chip either. It explains what the
+ * stage means rather than saying anything about this particular order, so
+ * it sits in a tooltip beside the status: there for whoever needs it, out
+ * of the way of whoever does not.
  */
-export const TX_STATUS_META: Record<TxStatus, { long: string; subtext: string }> = {
-  "Waiting for Payment": {
-    long: "Waiting for Payment",
-    subtext: "Complete your payment to confirm the order.",
-  },
-  "Payment Received": {
-    long: "Payment Received, Preparing Order",
-    subtext: "We got your payment and are preparing your order.",
-  },
-  "Waiting for Courier": {
-    long: "Packed & Waiting for Courier",
-    subtext: "Your order is packed and waiting for courier pickup.",
-  },
-  "On the Way": {
-    long: "On the Way to You",
-    subtext: "The courier has picked up your order and is delivering it.",
-  },
-  Delivered: {
-    long: "Delivered to You",
-    subtext: "Your order has arrived.",
-  },
-  "Order Cancelled": {
-    long: "Order Cancelled",
-    subtext: "This order has been cancelled.",
-  },
+export const TX_STATUS_SUBTEXT: Record<TxStatus, string> = {
+  "Waiting for Payment": "Complete your payment to confirm the order.",
+  "Payment Received": "We got your payment and are preparing your order.",
+  "Waiting for Courier": "Your order is packed and waiting for courier pickup.",
+  "On the Way": "The courier has picked up your order and is delivering it.",
+  Delivered: "Your order has arrived.",
+  "Order Cancelled": "This order has been cancelled.",
 };
+
+/** The sentence for a status, or nothing for one this build has never heard
+ *  of — a tooltip with no text is better than a crash in a table cell. */
+export function txStatusSubtext(status: TxStatus | string): string {
+  return TX_STATUS_SUBTEXT[status as TxStatus] ?? "";
+}
 
 /**
  * Status for a seeded order, by cumulative weight.
@@ -479,7 +471,7 @@ function seed(): Transaction[] {
 // v24: the owner's own status sheet replaces the guessed names — Waiting for
 // Payment, Payment Received, Waiting for Courier, On the Way, Delivered, and
 // Order Cancelled as the exit. Each one now carries a long label and the
-// sentence the customer reads, see TX_STATUS_META.
+// sentence the customer reads, see TX_STATUS_SUBTEXT.
 // v20: orders carry the five-stage status, Waiting for Payment included.
 const STORAGE_KEY = "aroma_tx_store_v24";
 
