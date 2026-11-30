@@ -272,9 +272,10 @@ export function MetricStat({
   label: string;
   value: string;
   /** A standing count read over a window: where it started and where it
-   *  finished. Takes the place of `value`, which is then only the fallback
-   *  for a window too short to have two ends. */
-  valueRange?: { from: string; to: string };
+   *  finished, each under the date it was read on. Takes the place of
+   *  `value`, which is then only the fallback for a window too short to
+   *  have two ends. */
+  valueRange?: { from: string; to: string; fromLabel: string; toLabel: string };
   sub?: string;
   /** Put `sub` on the value's own line, at the tile's right edge, rather than
    *  on a line of its own underneath. For a unit, not for a sentence. */
@@ -302,13 +303,24 @@ export function MetricStat({
       </div>
       <div className="mt-2 flex items-end justify-between gap-2">
         {valueRange ? (
-          // The dash is set lighter and smaller than the figures so the eye
-          // reads two numbers with a span between them, rather than one
-          // number that has gone wrong.
-          <div className="flex items-baseline gap-1.5 min-w-0">
-            <span className={VALUE_RANGE}>{valueRange.from}</span>
-            <span className="text-[15px] font-normal text-muted-foreground">–</span>
-            <span className={VALUE_RANGE}>{valueRange.to}</span>
+          // Two readings, each sitting over the date it was taken on, with a
+          // rule between them. A dash between the figures and one date line
+          // under both left the reader to work out which number belonged to
+          // which end; this way nothing has to be matched up.
+          <div className="flex items-stretch gap-2 min-w-0">
+            <div className="min-w-0">
+              <div className={VALUE_RANGE}>{valueRange.from}</div>
+              <div className="mt-0.5 whitespace-nowrap text-[12px] text-muted-foreground opacity-75">
+                {valueRange.fromLabel}
+              </div>
+            </div>
+            <span aria-hidden className="w-px shrink-0 self-stretch bg-border" />
+            <div className="min-w-0">
+              <div className={VALUE_RANGE}>{valueRange.to}</div>
+              <div className="mt-0.5 whitespace-nowrap text-[12px] text-muted-foreground opacity-75">
+                {valueRange.toLabel}
+              </div>
+            </div>
           </div>
         ) : (
           <div className={VALUE_LG}>{value}</div>

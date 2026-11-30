@@ -184,7 +184,12 @@ function RankedListColumn({
 function AudienceSection({ audience }: { audience: AudienceReading }) {
   const { ref, inView } = useRevealOnScroll<HTMLDivElement>();
   const { start, end, range, singleDay } = audience;
-  const period = singleDay ? fmtDateWithYear(range.end) : fmtDateRange(range.start, range.end);
+  // The year is stated once, on the end date, unless the two ends disagree
+  // about it — the same rule fmtDateRange follows, applied to two labels
+  // instead of one string.
+  const sameYear = range.start.slice(0, 4) === range.end.slice(0, 4);
+  const startLabel = sameYear ? fmtShortDate(range.start) : fmtDateWithYear(range.start);
+  const endLabel = fmtDateWithYear(range.end);
   const tiles = [
     {
       icon: Users,
@@ -229,20 +234,30 @@ function AudienceSection({ audience }: { audience: AudienceReading }) {
   return (
     <Reveal innerRef={ref} inView={inView}>
       <SectionCard title="Audience & Segmentation">
-        {/* One column on a phone, not two. These tiles each carry two
-            four-digit figures now, and "3.030 – 3.180" needs 130px where a
-            half-width tile at 390px leaves 118 — the dash wrapped away from
-            the number it joins. A full-width tile reads cleanly and the
-            three-across layout returns as soon as there is room for it. */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-5 gap-3 p-4 stagger">
+        {/* Stepped on what a tile has to hold, not on habit. Each one now
+            carries two figures and two dates, and a cross-year range puts a
+            year on both ("02 Sep 2025" beside "28 Feb 2026"), which wants
+            about 163px of tile. Three across at 768px leaves 103, so the
+            dates used to break in half under the numbers. One up on a
+            phone, two from sm, three from lg, five past 1400. */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 wide:grid-cols-5 gap-3 p-4 stagger">
           {tiles.map((t) => (
             <MetricStat
               key={t.label}
               icon={t.icon}
               label={t.label}
               value={fmtNum(t.to)}
-              valueRange={singleDay ? undefined : { from: fmtNum(t.from), to: fmtNum(t.to) }}
-              sub={period}
+              valueRange={
+                singleDay
+                  ? undefined
+                  : {
+                      from: fmtNum(t.from),
+                      to: fmtNum(t.to),
+                      fromLabel: startLabel,
+                      toLabel: endLabel,
+                    }
+              }
+              sub={singleDay ? endLabel : undefined}
               subDim
               info={t.info}
             />
