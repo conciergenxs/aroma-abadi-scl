@@ -143,6 +143,8 @@ export function PhoneField({
   const [query, setQuery] = useState("");
   const wrapRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const activeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -154,8 +156,20 @@ export function PhoneField({
   }, [open]);
 
   useEffect(() => {
-    if (open) searchRef.current?.focus();
-    else setQuery("");
+    if (!open) {
+      setQuery("");
+      return;
+    }
+    searchRef.current?.focus();
+    // Open on the country that is set, not on the top of the alphabet.
+    // Scrolling the container directly rather than calling scrollIntoView:
+    // that walks every scrollable ancestor, and this list sits inside a
+    // page that scrolls, so opening the picker would have dragged the form
+    // out from under the person using it.
+    const list = listRef.current;
+    const row = activeRef.current;
+    if (!list || !row) return;
+    list.scrollTop = Math.max(0, row.offsetTop - (list.clientHeight - row.offsetHeight) / 2);
   }, [open]);
 
   const matches = useMemo(() => {
@@ -237,12 +251,13 @@ export function PhoneField({
               className="w-full bg-transparent text-[13px] placeholder:text-muted-foreground/60 focus:outline-none"
             />
           </div>
-          <div className="max-h-60 overflow-y-auto py-1">
+          <div ref={listRef} className="max-h-60 overflow-y-auto py-1">
             {matches.map((c) => {
               const active = c.iso === country.iso;
               return (
                 <button
                   key={c.iso}
+                  ref={active ? activeRef : undefined}
                   type="button"
                   onClick={() => pick(c)}
                   className={`flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-[13px] transition-colors duration-150 cursor-pointer ${
