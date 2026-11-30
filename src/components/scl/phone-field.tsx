@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 
 /**
  * A WhatsApp number, entered as a country and a local number.
@@ -25,59 +25,62 @@ export type DialCountry = {
 };
 
 /**
- * Indonesia leads because that is where every account in this workspace is,
- * and the rest is the region the business actually reaches plus the markets
- * its brands ship from. A list nobody can find their country in is worse
- * than a plain text field, so the search covers the name, the code and the
- * ISO letters.
+ * Alphabetical, so a country is where the alphabet says it is and the list
+ * can be scanned rather than hunted. Indonesia is still what the field opens
+ * on, which is a default, not a position in the list.
+ *
+ * The countries are the region the business actually reaches plus the
+ * markets its brands ship from. A list nobody can find their country in is
+ * worse than a plain text field, so the search covers the name, the code and
+ * the ISO letters.
  */
 export const DIAL_COUNTRIES: DialCountry[] = [
-  { iso: "ID", name: "Indonesia", dial: "+62", flag: "🇮🇩" },
-  { iso: "SG", name: "Singapore", dial: "+65", flag: "🇸🇬" },
-  { iso: "MY", name: "Malaysia", dial: "+60", flag: "🇲🇾" },
-  { iso: "TH", name: "Thailand", dial: "+66", flag: "🇹🇭" },
-  { iso: "PH", name: "Philippines", dial: "+63", flag: "🇵🇭" },
-  { iso: "VN", name: "Vietnam", dial: "+84", flag: "🇻🇳" },
+  { iso: "AR", name: "Argentina", dial: "+54", flag: "🇦🇷" },
+  { iso: "AU", name: "Australia", dial: "+61", flag: "🇦🇺" },
+  { iso: "BE", name: "Belgium", dial: "+32", flag: "🇧🇪" },
+  { iso: "BR", name: "Brazil", dial: "+55", flag: "🇧🇷" },
   { iso: "BN", name: "Brunei", dial: "+673", flag: "🇧🇳" },
   { iso: "KH", name: "Cambodia", dial: "+855", flag: "🇰🇭" },
-  { iso: "LA", name: "Laos", dial: "+856", flag: "🇱🇦" },
-  { iso: "MM", name: "Myanmar", dial: "+95", flag: "🇲🇲" },
-  { iso: "TL", name: "Timor-Leste", dial: "+670", flag: "🇹🇱" },
-  { iso: "AU", name: "Australia", dial: "+61", flag: "🇦🇺" },
-  { iso: "NZ", name: "New Zealand", dial: "+64", flag: "🇳🇿" },
+  { iso: "CA", name: "Canada", dial: "+1", flag: "🇨🇦" },
   { iso: "CN", name: "China", dial: "+86", flag: "🇨🇳" },
-  { iso: "HK", name: "Hong Kong", dial: "+852", flag: "🇭🇰" },
-  { iso: "TW", name: "Taiwan", dial: "+886", flag: "🇹🇼" },
-  { iso: "JP", name: "Japan", dial: "+81", flag: "🇯🇵" },
-  { iso: "KR", name: "South Korea", dial: "+82", flag: "🇰🇷" },
-  { iso: "IN", name: "India", dial: "+91", flag: "🇮🇳" },
-  { iso: "AE", name: "United Arab Emirates", dial: "+971", flag: "🇦🇪" },
-  { iso: "SA", name: "Saudi Arabia", dial: "+966", flag: "🇸🇦" },
-  { iso: "QA", name: "Qatar", dial: "+974", flag: "🇶🇦" },
-  { iso: "TR", name: "Türkiye", dial: "+90", flag: "🇹🇷" },
-  { iso: "GB", name: "United Kingdom", dial: "+44", flag: "🇬🇧" },
-  { iso: "IE", name: "Ireland", dial: "+353", flag: "🇮🇪" },
+  { iso: "DK", name: "Denmark", dial: "+45", flag: "🇩🇰" },
+  { iso: "EG", name: "Egypt", dial: "+20", flag: "🇪🇬" },
   { iso: "FR", name: "France", dial: "+33", flag: "🇫🇷" },
   { iso: "DE", name: "Germany", dial: "+49", flag: "🇩🇪" },
+  { iso: "HK", name: "Hong Kong", dial: "+852", flag: "🇭🇰" },
+  { iso: "IN", name: "India", dial: "+91", flag: "🇮🇳" },
+  { iso: "ID", name: "Indonesia", dial: "+62", flag: "🇮🇩" },
+  { iso: "IE", name: "Ireland", dial: "+353", flag: "🇮🇪" },
   { iso: "IT", name: "Italy", dial: "+39", flag: "🇮🇹" },
-  { iso: "ES", name: "Spain", dial: "+34", flag: "🇪🇸" },
-  { iso: "PT", name: "Portugal", dial: "+351", flag: "🇵🇹" },
-  { iso: "NL", name: "Netherlands", dial: "+31", flag: "🇳🇱" },
-  { iso: "BE", name: "Belgium", dial: "+32", flag: "🇧🇪" },
-  { iso: "CH", name: "Switzerland", dial: "+41", flag: "🇨🇭" },
-  { iso: "SE", name: "Sweden", dial: "+46", flag: "🇸🇪" },
-  { iso: "NO", name: "Norway", dial: "+47", flag: "🇳🇴" },
-  { iso: "DK", name: "Denmark", dial: "+45", flag: "🇩🇰" },
-  { iso: "PL", name: "Poland", dial: "+48", flag: "🇵🇱" },
-  { iso: "RU", name: "Russia", dial: "+7", flag: "🇷🇺" },
-  { iso: "US", name: "United States", dial: "+1", flag: "🇺🇸" },
-  { iso: "CA", name: "Canada", dial: "+1", flag: "🇨🇦" },
+  { iso: "JP", name: "Japan", dial: "+81", flag: "🇯🇵" },
+  { iso: "LA", name: "Laos", dial: "+856", flag: "🇱🇦" },
+  { iso: "MY", name: "Malaysia", dial: "+60", flag: "🇲🇾" },
   { iso: "MX", name: "Mexico", dial: "+52", flag: "🇲🇽" },
-  { iso: "BR", name: "Brazil", dial: "+55", flag: "🇧🇷" },
-  { iso: "AR", name: "Argentina", dial: "+54", flag: "🇦🇷" },
-  { iso: "ZA", name: "South Africa", dial: "+27", flag: "🇿🇦" },
-  { iso: "EG", name: "Egypt", dial: "+20", flag: "🇪🇬" },
+  { iso: "MM", name: "Myanmar", dial: "+95", flag: "🇲🇲" },
+  { iso: "NL", name: "Netherlands", dial: "+31", flag: "🇳🇱" },
+  { iso: "NZ", name: "New Zealand", dial: "+64", flag: "🇳🇿" },
   { iso: "NG", name: "Nigeria", dial: "+234", flag: "🇳🇬" },
+  { iso: "NO", name: "Norway", dial: "+47", flag: "🇳🇴" },
+  { iso: "PH", name: "Philippines", dial: "+63", flag: "🇵🇭" },
+  { iso: "PL", name: "Poland", dial: "+48", flag: "🇵🇱" },
+  { iso: "PT", name: "Portugal", dial: "+351", flag: "🇵🇹" },
+  { iso: "QA", name: "Qatar", dial: "+974", flag: "🇶🇦" },
+  { iso: "RU", name: "Russia", dial: "+7", flag: "🇷🇺" },
+  { iso: "SA", name: "Saudi Arabia", dial: "+966", flag: "🇸🇦" },
+  { iso: "SG", name: "Singapore", dial: "+65", flag: "🇸🇬" },
+  { iso: "ZA", name: "South Africa", dial: "+27", flag: "🇿🇦" },
+  { iso: "KR", name: "South Korea", dial: "+82", flag: "🇰🇷" },
+  { iso: "ES", name: "Spain", dial: "+34", flag: "🇪🇸" },
+  { iso: "SE", name: "Sweden", dial: "+46", flag: "🇸🇪" },
+  { iso: "CH", name: "Switzerland", dial: "+41", flag: "🇨🇭" },
+  { iso: "TW", name: "Taiwan", dial: "+886", flag: "🇹🇼" },
+  { iso: "TH", name: "Thailand", dial: "+66", flag: "🇹🇭" },
+  { iso: "TL", name: "Timor-Leste", dial: "+670", flag: "🇹🇱" },
+  { iso: "TR", name: "Türkiye", dial: "+90", flag: "🇹🇷" },
+  { iso: "AE", name: "United Arab Emirates", dial: "+971", flag: "🇦🇪" },
+  { iso: "GB", name: "United Kingdom", dial: "+44", flag: "🇬🇧" },
+  { iso: "US", name: "United States", dial: "+1", flag: "🇺🇸" },
+  { iso: "VN", name: "Vietnam", dial: "+84", flag: "🇻🇳" },
 ];
 
 export const DEFAULT_DIAL_COUNTRY = DIAL_COUNTRIES.find((c) => c.iso === "ID") ?? DIAL_COUNTRIES[0];
@@ -253,7 +256,6 @@ export function PhoneField({
                   <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">
                     {c.dial}
                   </span>
-                  {active && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
                 </button>
               );
             })}

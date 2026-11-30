@@ -304,12 +304,6 @@ function ContactDetailPage() {
       referred: activity.referred.filter((u) => inRange(u.usedAt)),
     };
   }, [seasons, contact, dateFrom, dateTo]);
-  const redeemCount = LITE_MODE
-    ? filteredRedemptions.length
-    : filteredRedemptions.length +
-      (filteredReferral.usedCode ? 1 : 0) +
-      filteredReferral.referred.length;
-
   if (!contact) {
     return (
       <AppShell backTo="/contacts" title="Contact" noPadding>
@@ -491,21 +485,18 @@ function ContactDetailPage() {
                     onClick={() => setTab("activity")}
                     icon={<ActivityIcon className="h-3.5 w-3.5" />}
                     label="Activity Log"
-                    count={filteredActivities.length}
                   />
                   <TabButton
                     active={tab === "transactions"}
                     onClick={() => setTab("transactions")}
                     icon={<ShoppingBag className="h-3.5 w-3.5" />}
                     label="Transactions"
-                    count={filteredTransactions.length}
                   />
                   <TabButton
                     active={tab === "redeemed"}
                     onClick={() => setTab("redeemed")}
                     icon={<Ticket className="h-3.5 w-3.5" />}
                     label="Code Redeem"
-                    count={redeemCount}
                   />
                   <div className="ml-auto flex shrink-0 items-center gap-1.5 py-1.5">
                     <BoundedDateInput
@@ -514,7 +505,7 @@ function ContactDetailPage() {
                       max={dateTo || ledgerBounds.end}
                       label="From date"
                       allowEmpty
-                      className="w-[150px]"
+                      className="w-[128px]"
                       onCommit={setDateFrom}
                     />
                     <span className="text-[12px] text-muted-foreground">—</span>
@@ -524,7 +515,7 @@ function ContactDetailPage() {
                       max={ledgerBounds.end}
                       label="To date"
                       allowEmpty
-                      className="w-[150px]"
+                      className="w-[128px]"
                       onCommit={setDateTo}
                     />
                     {(dateFrom || dateTo) && (
@@ -775,13 +766,11 @@ function TabButton({
   onClick,
   icon,
   label,
-  count,
 }: {
   active: boolean;
   onClick: () => void;
   icon: React.ReactNode;
   label: string;
-  count?: number;
 }) {
   return (
     <button
@@ -795,11 +784,6 @@ function TabButton({
     >
       {icon}
       {label}
-      {typeof count === "number" && count > 0 && (
-        <span className="ml-1 rounded-full bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-muted-foreground">
-          {count}
-        </span>
-      )}
     </button>
   );
 }
