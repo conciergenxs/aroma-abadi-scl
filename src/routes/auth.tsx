@@ -502,23 +502,10 @@ function AuthPage() {
             </form>
           )}
 
-          <p className="mt-8 text-center text-[11px] text-muted-foreground">
-            By continuing you agree to our{" "}
-            <Link
-              to="/terms"
-              className="text-[oklch(0.62_0.17_40)] hover:underline transition-colors duration-150"
-            >
-              Terms
-            </Link>{" "}
-            &{" "}
-            <Link
-              to="/privacy"
-              className="text-[oklch(0.62_0.17_40)] hover:underline transition-colors duration-150"
-            >
-              Privacy Policy
-            </Link>
-            .
-          </p>
+          {/* The consent line and its two links are off this screen at the
+              owner's request. /terms and /privacy are still routed and still
+              reachable by URL, so nothing has been deleted, only taken out
+              of the sign-in page. */}
         </div>
       </main>
     </div>
