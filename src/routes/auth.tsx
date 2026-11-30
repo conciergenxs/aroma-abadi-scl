@@ -10,7 +10,8 @@ import {
 import sclIconAsset from "@/assets/aroma-abadi-icon-sand.png";
 import { matchBaCredentials } from "@/components/scl/ba-store";
 import { sessionStore } from "@/components/scl/session-store";
-import { Eye, EyeOff, Loader2, Phone, ArrowLeft } from "lucide-react";
+import { Eye, EyeOff, Loader2, ArrowLeft } from "lucide-react";
+import { PhoneField } from "@/components/scl/phone-field";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
@@ -293,17 +294,7 @@ function AuthPage() {
               className="mt-6 space-y-4"
             >
               <Field label="WhatsApp Number">
-                <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+62 812 3456 7890"
-                    className={`${inputCls} pl-9`}
-                    autoComplete="tel"
-                  />
-                </div>
+                <PhoneField value={phone} onChange={setPhone} autoComplete="tel" />
               </Field>
               <Field label="Password">
                 <div className="relative">
@@ -438,17 +429,7 @@ function AuthPage() {
             <form onSubmit={onSubmit} className="mt-6 space-y-4">
               {(mode === "signin" || mode === "forgot") && (
                 <Field label="Phone Number">
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+62 812 3456 7890"
-                      className={`${inputCls} pl-9`}
-                      autoComplete="tel"
-                    />
-                  </div>
+                  <PhoneField value={phone} onChange={setPhone} autoComplete="tel" />
                 </Field>
               )}
 
