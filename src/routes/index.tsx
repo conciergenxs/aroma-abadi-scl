@@ -199,7 +199,7 @@ function AudienceSection({ audience }: { audience: AudienceReading }) {
       label: "Customer Contacts",
       from: start.contacts,
       to: end.contacts,
-      info: "Number of contacts you own (Total Users).",
+      info: "Number of contacts you own\n(Total Users).",
     },
     // "Active Contacts" and "Active Customers" count different things — this
     // one everyone who interacted, the next only those who bought. Both were

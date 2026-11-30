@@ -238,9 +238,13 @@ export function InfoHint({ text }: { text: string }) {
           <Info className="h-3 w-3" />
         </button>
       </TooltipTrigger>
+      {/* whitespace-pre-line so a hint can put its own break in: a
+          parenthetical that names the same figure a second way belongs on
+          its own line, not wrapped wherever 240px happens to run out.
+          Strings without a newline are unaffected. */}
       <TooltipContent
         side="top"
-        className="max-w-[240px] text-center leading-snug bg-popover text-popover-foreground border border-border shadow-lg"
+        className="max-w-[240px] whitespace-pre-line text-center leading-snug bg-popover text-popover-foreground border border-border shadow-lg"
       >
         {text}
       </TooltipContent>
