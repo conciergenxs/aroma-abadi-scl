@@ -152,7 +152,7 @@ function describeReward(r: PromoReward): string {
     }
     case "percent-off": {
       const cap = r.maxDiscount ? ` (max ${fmtIDR(r.maxDiscount)})` : "";
-      return `Get ${r.percent}% Off ${scopeLabel(r.appliesTo, "Total Purchase")}${cap}`;
+      return `Get ${pctText(r.percent)}% Off ${scopeLabel(r.appliesTo, "Total Purchase")}${cap}`;
     }
     case "amount-off":
       return `Get ${fmtIDR(r.amount)} Off`;
@@ -167,6 +167,12 @@ function describeReward(r: PromoReward): string {
  * arrow — in a table cell an arrow reads as a control you could press, and
  * the reward already announces itself with "Get".
  */
+/** A percentage as written here: whole numbers plain, fractions with the
+ *  comma this app uses for every other decimal. */
+function pctText(n: number): string {
+  return Number.isInteger(n) ? String(n) : String(n).replace(".", ",");
+}
+
 export function describePromoRule(rule: PromoRule): string {
   return `${describeCondition(rule.condition)} · ${describeReward(rule.reward)}`;
 }
@@ -231,7 +237,7 @@ export function rewardKindLabel(reward: PromoReward): string {
       return "Free Item(s)";
     case "percent-off":
       // The rate rides with the kind, so the value line can stay pure rupiah.
-      return `% Discount (-${reward.percent}%)`;
+      return `% Discount (-${pctText(reward.percent)}%)`;
     case "amount-off":
       return "Rp Discount";
     case "free-shipping":

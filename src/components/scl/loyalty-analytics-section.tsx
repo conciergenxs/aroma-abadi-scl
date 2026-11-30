@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { fmtIDR, fmtNum } from "@/lib/fmt";
+import { fmtIDR, fmtNum, fmtPctDec } from "@/lib/fmt";
 import { SectionCard } from "@/components/scl/app-shell";
 import { BoundedDateInput, fmtDateWithYear } from "@/components/scl/date-range-popover";
 import {

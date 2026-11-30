@@ -13,7 +13,7 @@ import {
 } from "@/components/scl/broadcasts-store";
 import { ConfirmDialog } from "@/components/scl/confirm-dialog";
 import { useMemo, useState } from "react";
-import { fmtNum } from "@/lib/fmt";
+import { fmtNum, fmtPctDec } from "@/lib/fmt";
 import {
   Plus,
   Search,

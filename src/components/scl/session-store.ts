@@ -200,6 +200,13 @@ export function useWorkspaceTimeZone(): string {
 export type Capability =
   | "inbox"
   | "contacts"
+  /** Reading the WhatsApp number itself, which is a narrower thing than
+   *  seeing the contact. A full number is the one field here that is enough
+   *  to reach someone off-platform, so it stays with the Super Admin; a
+   *  Leader works the BA roster and the records and has no call for it.
+   *  Named as a capability so the rule shows up in the role matrix rather
+   *  than sitting as a role check inside one table. */
+  | "contacts.phone"
   | "broadcast.view"
   | "broadcast.send"
   | "templates.view"
@@ -216,6 +223,7 @@ const ROLE_CAPABILITIES: Record<WorkspaceRole, Capability[]> = {
   "Super Admin": [
     "inbox",
     "contacts",
+    "contacts.phone",
     "broadcast.view",
     "broadcast.send",
     "templates.view",
@@ -285,6 +293,16 @@ const ROLE_CAPABILITIES: Record<WorkspaceRole, Capability[]> = {
   ],
 };
 
+/**
+ * A number the current role may not read.
+ *
+ * The mask is a fixed length rather than the real one: a run of dots that
+ * matched the digit count would still give away how long the number is and
+ * which country it came from, which is most of what makes a number
+ * identifiable in a list this short.
+ */
+export const MASKED_PHONE = "•••• •••• ••••";
+
 export function roleCan(role: WorkspaceRole, capability: Capability): boolean {
   return (ROLE_CAPABILITIES[role] ?? []).includes(capability);
 }
@@ -301,6 +319,7 @@ export function cannotReason(role: WorkspaceRole, capability: Capability): strin
     "knowledge.manage": "Only a Trainer, Admin, or Super Admin can change knowledge content.",
     "ba.manage": "Only a Leader, Admin, or Super Admin can manage BA accounts.",
     "broadcast.send": "Only an Admin or Super Admin can send a broadcast.",
+    "contacts.phone": "Only a Super Admin can read a full WhatsApp number.",
     promo: "The promo pages aren't part of this role's access.",
     transactions: "The transaction ledger isn't part of this role's access.",
   };

@@ -189,7 +189,10 @@ function AudienceSection({ audience }: { audience: AudienceReading }) {
   // instead of one string.
   const sameYear = range.start.slice(0, 4) === range.end.slice(0, 4);
   const startLabel = sameYear ? fmtShortDate(range.start) : fmtDateWithYear(range.start);
-  const endLabel = fmtDateWithYear(range.end);
+  // A one-day window has no span to state, and printing the date twice (once
+  // in the picker, once under the figure) says nothing the reader did not
+  // just choose. "Per Today" names what the figure is instead.
+  const endLabel = singleDay ? "Per Today" : fmtDateWithYear(range.end);
   const tiles = [
     {
       icon: Users,
@@ -675,11 +678,11 @@ function overviewPresets(fullRange: DateRange): { label: string; range: DateRang
   });
   const sixMonths = maxWindowFor(fullRange.end);
   return [
-    { label: "Today", range: { start: fullRange.end, end: fullRange.end } },
-    { label: "Last 7 Days", range: trailing(7) },
-    { label: "Last 30 Days", range: trailing(30) },
-    { label: "Last 90 Days", range: trailing(90) },
-    { label: "Last 6 Months", range: { start: clampStart(sixMonths.start), end: sixMonths.end } },
+    { label: "By Today", range: { start: fullRange.end, end: fullRange.end } },
+    { label: "7 Days", range: trailing(7) },
+    { label: "30 Days", range: trailing(30) },
+    { label: "90 Days", range: trailing(90) },
+    { label: "6 Months", range: { start: clampStart(sixMonths.start), end: sixMonths.end } },
   ];
 }
 
@@ -819,7 +822,7 @@ function Dashboard() {
   });
   // Opening on a single day would be a near-empty dashboard, and there is no
   // all-time view left to open on, so the month is the landing window.
-  const [selectedLabel, setSelectedLabel] = useState<string | null>("Last 30 Days");
+  const [selectedLabel, setSelectedLabel] = useState<string | null>("30 Days");
   const { range, clipped } = useMemo(() => clipToMaxWindow(requested), [requested]);
 
   const applyRange = (next: DateRange, presetLabel: string | null) => {

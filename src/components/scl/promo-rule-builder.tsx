@@ -414,30 +414,96 @@ function ItemScopeEditor({
   );
 }
 
+/**
+ * A number typed inline, whole by default and fractional where the figure
+ * really can be.
+ *
+ * A quantity of items is whole and stays a number input. A percentage is
+ * not: "12,5% off" is an ordinary promo, and a number input could not take
+ * it — the browser's own step is 1, and the decimal mark everywhere else in
+ * this app is a comma, which a number input rejects outright. So the
+ * fractional case is a text field that accepts either mark and shows a
+ * comma.
+ *
+ * What is being typed is held as a draft and only committed once it is a
+ * number inside the bounds, for the same reason the date fields do it: half
+ * of "12,5" is "12," which parses to nothing, and rewriting the field on
+ * every keystroke means the comma can never be typed at all.
+ */
 function InlineNumber({
   value,
   onChange,
   suffix,
   min = 1,
   max,
+  decimals = false,
 }: {
   value: number;
   onChange: (v: number) => void;
   suffix?: string;
   min?: number;
   max?: number;
+  /** Allow a fractional value, entered with a comma or a dot. */
+  decimals?: boolean;
 }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  useEffect(() => {
+    setDraft(null);
+  }, [value]);
+
+  const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min, n));
+  const show = (n: number) => (Number.isInteger(n) ? String(n) : String(n).replace(".", ","));
+
+  if (!decimals) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-1.5 h-8 align-middle">
+        <input
+          type="number"
+          value={value}
+          min={min}
+          max={max}
+          onChange={(e) => onChange(clamp(Number(e.target.value) || min))}
+          className="w-10 bg-transparent text-[13px] font-medium text-center focus:outline-none"
+        />
+        {suffix && <span className="text-[12px] text-muted-foreground pr-0.5">{suffix}</span>}
+      </span>
+    );
+  }
+
+  const settle = () => {
+    const typed = draft;
+    setDraft(null);
+    if (typed === null || typed === "") return;
+    const n = Number(typed.replace(",", "."));
+    if (Number.isFinite(n)) onChange(clamp(n));
+  };
+
   return (
     <span className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-1.5 h-8 align-middle">
       <input
-        type="number"
-        value={value}
-        min={min}
-        max={max}
-        onChange={(e) =>
-          onChange(Math.min(max ?? Infinity, Math.max(min, Number(e.target.value) || min)))
-        }
-        className="w-10 bg-transparent text-[13px] font-medium text-center focus:outline-none"
+        type="text"
+        inputMode="decimal"
+        value={draft ?? show(value)}
+        onChange={(e) => {
+          const raw = e.target.value;
+          // Digits and at most one mark. Anything else is not a number being
+          // typed, so the field simply does not take it.
+          if (!/^\d*[.,]?\d*$/.test(raw)) return;
+          setDraft(raw);
+          const n = Number(raw.replace(",", "."));
+          if (raw !== "" && Number.isFinite(n) && n === clamp(n)) {
+            setDraft(null);
+            if (n !== value) onChange(n);
+          }
+        }}
+        onBlur={settle}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          settle();
+          e.currentTarget.blur();
+        }}
+        className="w-12 bg-transparent text-[13px] font-medium text-center focus:outline-none"
       />
       {suffix && <span className="text-[12px] text-muted-foreground pr-0.5">{suffix}</span>}
     </span>
@@ -713,6 +779,7 @@ function RewardEditor({
               onChange={(v) => onChange({ ...reward, percent: v })}
               suffix="%"
               max={100}
+              decimals
             />
             <span className="text-muted-foreground">off</span>
             <ItemScopeEditor
