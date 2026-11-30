@@ -71,6 +71,7 @@ import {
   type ReferralUseWithSeason,
 } from "@/components/scl/referral-store";
 import { usePermission } from "@/components/scl/permission-preview";
+import { maskPhone, useCan } from "@/components/scl/session-store";
 import { LITE_MODE } from "@/lib/feature-flags";
 
 const SYSTEM_KEYS = new Set([
@@ -1414,6 +1415,7 @@ function RightPanel({
   onSetCustomProperty: (key: string, value: unknown, displayName: string) => void;
 }) {
   const editGate = usePermission("contacts-edit");
+  const canSeePhone = useCan("contacts.phone");
   const { brands } = useSkuStore();
   const baEditGate = usePermission("ba-edit");
   const baPasswordGate = usePermission("ba-password");
@@ -1527,14 +1529,27 @@ function RightPanel({
 
       <RightSection title="Contact Information">
         <div className="space-y-2.5">
+          {/* The list masks this number, so the panel behind it has to as
+              well, or the mask is one click from being useless. A role that
+              cannot read the number cannot edit it either: editing shows
+              you the thing you are editing. */}
           <FieldRow icon={<Phone className="h-3.5 w-3.5" />} label="Phone">
-            <InlineText
-              value={contact.phone}
-              onCommit={(v) => onUpdateField("phone", v, "phone")}
-              type="tel"
-              placeholder="Add phone"
-              className="text-xs"
-            />
+            {canSeePhone ? (
+              <InlineText
+                value={contact.phone}
+                onCommit={(v) => onUpdateField("phone", v, "phone")}
+                type="tel"
+                placeholder="Add phone"
+                className="text-xs"
+              />
+            ) : (
+              <span
+                className="px-2 py-1 text-xs tabular-nums text-muted-foreground"
+                title="Only a Super Admin can read a full WhatsApp number."
+              >
+                {maskPhone(contact.phone)}
+              </span>
+            )}
           </FieldRow>
           <FieldRow icon={<MessageCircle className="h-3.5 w-3.5" />} label="Channel">
             <div className="inline-flex items-center gap-1.5 px-2 py-1 text-xs text-foreground/90">

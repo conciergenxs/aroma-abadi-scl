@@ -294,14 +294,20 @@ const ROLE_CAPABILITIES: Record<WorkspaceRole, Capability[]> = {
 };
 
 /**
- * A number the current role may not read.
+ * A number with the part that could reach someone covered over.
  *
- * The mask is a fixed length rather than the real one: a run of dots that
- * matched the digit count would still give away how long the number is and
- * which country it came from, which is most of what makes a number
- * identifiable in a list this short.
+ * The country code and the last two digits stay, so a row can still be told
+ * apart and matched against a screenshot; the middle, which is the part
+ * that is enough to message a customer, is gone. Lives here beside the
+ * capability that decides who sees it, so the table and the detail panel
+ * cannot mask the same number two different ways.
  */
-export const MASKED_PHONE = "•••• •••• ••••";
+export function maskPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 6) return "•".repeat(Math.max(digits.length, 4));
+  const head = phone.slice(0, phone.indexOf(" ") > 0 ? phone.indexOf(" ") : 3);
+  return `${head} ${"•".repeat(4)} ${"•".repeat(4)} ${digits.slice(-2)}`;
+}
 
 export function roleCan(role: WorkspaceRole, capability: Capability): boolean {
   return (ROLE_CAPABILITIES[role] ?? []).includes(capability);
