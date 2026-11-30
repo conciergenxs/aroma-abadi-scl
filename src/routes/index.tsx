@@ -234,13 +234,17 @@ function AudienceSection({ audience }: { audience: AudienceReading }) {
   return (
     <Reveal innerRef={ref} inView={inView}>
       <SectionCard title="Audience & Segmentation">
-        {/* Stepped on what a tile has to hold, not on habit. Each one now
-            carries two figures and two dates, and a cross-year range puts a
-            year on both ("02 Sep 2025" beside "28 Feb 2026"), which wants
-            about 163px of tile. Three across at 768px leaves 103, so the
-            dates used to break in half under the numbers. One up on a
-            phone, two from sm, three from lg, five past 1400. */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 wide:grid-cols-5 gap-3 p-4 stagger">
+        {/* The row fits as many tiles as can hold their contents, rather
+            than a column count guessed per breakpoint. Each tile carries two
+            figures and two dates, and a cross-year range puts a year on both
+            ("02 Sep 2025" beside "28 Feb 2026"), which needs about 163px
+            inside the padding. Below 195px the dates broke in half under the
+            numbers, so that is the floor and the browser decides the rest:
+            five across on a wide screen, two on a tablet, one on a phone.
+            Breakpoints were tried first and could not express it — Tailwind
+            sorts a min-[1400px] variant, and even a theme breakpoint, ahead
+            of sm and lg, so the smaller rule won at every width. */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(195px,1fr))] gap-3 p-4 stagger">
           {tiles.map((t) => (
             <MetricStat
               key={t.label}
