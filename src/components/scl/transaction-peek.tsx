@@ -181,7 +181,7 @@ export function TransactionPeek({
           <PeekRow label="Status">
             <span className="inline-flex items-center gap-1.5">
               <span
-                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[12px] font-medium ${txStatusBadge(tx.status)}`}
+                className={`inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-[12px] font-medium ${txStatusBadge(tx.status)}`}
               >
                 {tx.status}
               </span>

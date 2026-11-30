@@ -366,7 +366,7 @@ function TransactionsPage() {
                       <Td>
                         <span
                           title={txStatusSubtext(t.status)}
-                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${txStatusBadge(t.status)}`}
+                          className={`inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-medium ${txStatusBadge(t.status)}`}
                         >
                           {t.status}
                         </span>

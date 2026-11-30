@@ -1057,7 +1057,7 @@ function TransactionsTab({
                   <td className="px-4 py-3">
                     <span
                       title={txStatusSubtext(t.status)}
-                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[12px] font-medium ${txStatusBadge(t.status)}`}
+                      className={`inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-[12px] font-medium ${txStatusBadge(t.status)}`}
                     >
                       {t.status}
                     </span>
@@ -1386,7 +1386,7 @@ function TransactionActivityCard({ message, at }: { message: string; at: string 
         </div>
         <span
           title={txStatusSubtext(status)}
-          className={`inline-flex items-center rounded px-1.5 py-0.5 text-[12px] font-medium border ${statusColor}`}
+          className={`inline-flex items-center whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-medium border ${statusColor}`}
         >
           {status}
         </span>
