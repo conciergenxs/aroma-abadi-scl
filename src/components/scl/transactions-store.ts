@@ -26,7 +26,7 @@ export type TxStatus =
   | "Waiting for Payment"
   | "Payment Received"
   | "Waiting for Courier"
-  | "On the Way"
+  | "On Shipment"
   | "Delivered"
   | "Order Cancelled";
 
@@ -37,7 +37,7 @@ export const TX_JOURNEY: TxStatus[] = [
   "Waiting for Payment",
   "Payment Received",
   "Waiting for Courier",
-  "On the Way",
+  "On Shipment",
   "Delivered",
   "Order Cancelled",
 ];
@@ -47,8 +47,8 @@ export const TX_JOURNEY: TxStatus[] = [
  *
  * There is no second, longer name for a status any more. One status, one
  * label, used everywhere: the table, the peek and the message all say
- * "On the Way", so nobody has to work out whether "On the Way to You" is
- * the same stage or a different one.
+ * "On Shipment", so nobody has to work out whether "On the Way to You" is
+ * name is the same stage or a different one.
  *
  * The sentence is not printed under the chip either. It explains what the
  * stage means rather than saying anything about this particular order, so
@@ -59,7 +59,7 @@ export const TX_STATUS_SUBTEXT: Record<TxStatus, string> = {
   "Waiting for Payment": "Complete your payment to confirm the order.",
   "Payment Received": "We got your payment and are preparing your order.",
   "Waiting for Courier": "Your order is packed and waiting for courier pickup.",
-  "On the Way": "The courier has picked up your order and is delivering it.",
+  "On Shipment": "The courier has picked up your order and is delivering it.",
   Delivered: "Your order has arrived.",
   "Order Cancelled": "This order has been cancelled.",
 };
@@ -86,7 +86,7 @@ function rollStatus(roll: number): TxStatus {
   if (roll < 0.15) return "Waiting for Payment";
   if (roll < 0.26) return "Payment Received";
   if (roll < 0.37) return "Waiting for Courier";
-  if (roll < 0.5) return "On the Way";
+  if (roll < 0.5) return "On Shipment";
   return "Delivered";
 }
 
@@ -278,7 +278,7 @@ function seed(): Transaction[] {
   // business with the odd cancellation — not a parade of live stages.
   const statuses: TxStatus[] = [
     "Delivered",
-    "On the Way",
+    "On Shipment",
     "Delivered",
     "Waiting for Courier",
     "Order Cancelled",
@@ -469,11 +469,14 @@ function seed(): Transaction[] {
 // v23: the journey walk covers a month and the live stages carry more weight,
 // so the narrower order lists show every chip too, not just the table.
 // v24: the owner's own status sheet replaces the guessed names — Waiting for
-// Payment, Payment Received, Waiting for Courier, On the Way, Delivered, and
+// Payment, Payment Received, Waiting for Courier, On Shipment, Delivered, and
 // Order Cancelled as the exit. Each one now carries a long label and the
 // sentence the customer reads, see TX_STATUS_SUBTEXT.
+// v25: "On the Way" is "On Shipment". The key moves with it because a stored
+// order still saying the old thing would fall through to Delivered's colour
+// and lose its sentence.
 // v20: orders carry the five-stage status, Waiting for Payment included.
-const STORAGE_KEY = "aroma_tx_store_v24";
+const STORAGE_KEY = "aroma_tx_store_v25";
 
 function load(): { transactions: Transaction[] } {
   if (typeof window === "undefined") return { transactions: seed() };
@@ -596,7 +599,7 @@ export function txStatusBadge(status: string) {
   if (status === "Waiting for Payment") return "border-amber-600 bg-amber-500 text-white";
   if (status === "Payment Received") return "border-sky-700 bg-sky-600 text-white";
   if (status === "Waiting for Courier") return "border-slate-600 bg-slate-500 text-white";
-  if (status === "On the Way") return "border-violet-700 bg-violet-600 text-white";
+  if (status === "On Shipment") return "border-violet-700 bg-violet-600 text-white";
   if (status === "Order Cancelled") return "border-rose-700 bg-rose-600 text-white";
   return "border-emerald-700 bg-emerald-600 text-white"; // Delivered
 }
