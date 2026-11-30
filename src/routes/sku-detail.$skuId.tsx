@@ -4,6 +4,7 @@ import { useSkuStore } from "@/components/scl/sku-store";
 import {
   countsAsRevenue,
   txStatusBadge,
+  txStatusSubtext,
   TX_JOURNEY,
   formatIDR,
   type TxStatus,
@@ -378,7 +379,8 @@ function SkuDetailPage() {
                           </td>
                           <td className="px-4 py-3">
                             <span
-                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-medium ${txStatusBadge(t.status)}`}
+                              title={txStatusSubtext(t.status)}
+                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[12px] font-medium ${txStatusBadge(t.status)}`}
                             >
                               {t.status}
                             </span>

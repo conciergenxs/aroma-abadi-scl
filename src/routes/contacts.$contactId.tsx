@@ -49,6 +49,7 @@ import { getTransactionDateBounds } from "@/components/scl/overview-metrics";
 import {
   useTransactionsStore,
   txStatusBadge,
+  txStatusSubtext,
   countsAsRevenue,
   formatIDR,
   type Transaction,
@@ -1055,7 +1056,8 @@ function TransactionsTab({
                   </td>
                   <td className="px-4 py-3">
                     <span
-                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${txStatusBadge(t.status)}`}
+                      title={txStatusSubtext(t.status)}
+                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[12px] font-medium ${txStatusBadge(t.status)}`}
                     >
                       {t.status}
                     </span>
@@ -1383,7 +1385,8 @@ function TransactionActivityCard({ message, at }: { message: string; at: string 
           <span className="text-[10px] text-muted-foreground">· {brand}</span>
         </div>
         <span
-          className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium border ${statusColor}`}
+          title={txStatusSubtext(status)}
+          className={`inline-flex items-center rounded px-1.5 py-0.5 text-[12px] font-medium border ${statusColor}`}
         >
           {status}
         </span>

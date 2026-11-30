@@ -3,11 +3,46 @@ import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import { fmtDateTimeEN } from "@/lib/fmt";
-import { formatIDR, txStatusBadge, TX_STATUS_META, type Transaction } from "./transactions-store";
+import { formatIDR, txStatusBadge, txStatusSubtext, type Transaction } from "./transactions-store";
+import { Info } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { benefitFor, rewardKindLabel, usePromoStore } from "./promo-store";
 import { useReferralStore } from "./referral-store";
 import { useEscapeKey } from "@/lib/use-escape-key";
 import { LITE_MODE } from "@/lib/feature-flags";
+
+/**
+ * What a status means, a hover away from the chip.
+ *
+ * Carries its own TooltipProvider because this panel is portaled to <body>
+ * and is opened from tables that do not all sit inside one, and a Radix
+ * tooltip without a provider throws rather than degrading.
+ */
+function StatusHint({ status }: { status: string }) {
+  const text = txStatusSubtext(status);
+  if (!text) return null;
+  return (
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={`What ${status} means`}
+            className="tap inline-flex items-center justify-center text-muted-foreground/60 hover:text-primary transition-colors duration-150"
+          >
+            <Info className="h-3.5 w-3.5" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent
+          side="left"
+          className="max-w-[220px] text-center leading-snug bg-popover text-popover-foreground border border-border shadow-lg"
+        >
+          {text}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 // ── Transaction side peek ─────────────────────────────────────────────────────
 // Opened from any table that names an ARMA order, so the full order can be read
@@ -139,22 +174,19 @@ export function TransactionPeek({
           <PeekRow label="Payment Method">
             <span className="font-medium">{tx.paymentMethod}</span>
           </PeekRow>
-          {/* The peek has the width a table cell does not, so this is where
-              the status says the whole thing: the long label, and under it
-              the line the customer is reading in WhatsApp right now. Someone
-              answering "where is my order?" should not have to translate a
-              chip. */}
+          {/* The same short label the table uses, so a status reads as one
+              stage wherever it appears. What the stage means is about the
+              stage, not about this order, so it waits in the hint rather
+              than taking a line of the panel every time it is opened. */}
           <PeekRow label="Status">
-            <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5">
               <span
                 className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[12px] font-medium ${txStatusBadge(tx.status)}`}
               >
-                {TX_STATUS_META[tx.status].long}
+                {tx.status}
               </span>
-              <p className="text-[12px] leading-snug text-muted-foreground">
-                {TX_STATUS_META[tx.status].subtext}
-              </p>
-            </div>
+              <StatusHint status={tx.status} />
+            </span>
           </PeekRow>
           {tx.note && (
             <PeekRow label="Order Note">
