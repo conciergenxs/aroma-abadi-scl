@@ -513,10 +513,25 @@ select {
     box-shadow 0.15s ease,
     background-color 0.15s ease;
 }
-input:focus,
-textarea:focus,
-select:focus {
-  box-shadow: 0 0 0 3px oklch(0.42 0.12 25 / 18%);
+/* No halo around a field being typed in.
+ *
+ * Two things drew one: this rule, which used to set a 3px maroon box-shadow,
+ * and the `focus:ring-*` utilities on 125 fields across the app. Both land
+ * as a box-shadow, so both are cancelled here rather than edited out of
+ * every call site, where the next field someone adds would bring it back.
+ *
+ * Unlayered on purpose: that beats Tailwind's own utility layer, the same
+ * trick .scl-date-input uses below.
+ *
+ * Focus is still shown. Every field in this app shifts its border colour on
+ * focus, and that is now the whole of the cue: a field that gave no sign at
+ * all would strand anyone navigating by keyboard. */
+:is(input, textarea, select):focus,
+:is(input, textarea, select):focus-visible {
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+  box-shadow: none;
+  outline: none;
 }
 
 /* ---- Sidebar / nav links ---- */
@@ -682,10 +697,12 @@ tbody tr:hover td {
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* ---- Keyboard focus ring ----
+   Buttons, links and the like only; a select is a field and is handled with
+   the other fields above, which carry no outline at all.
    Mouse users keep the clean look (:focus-visible only fires for keyboard),
    while tab-navigation gets a clear, consistent target indicator. */
 
-:where(button, [role="button"], a, select, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+:where(button, [role="button"], a, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
