@@ -26,7 +26,7 @@ export const Route = createFileRoute("/auth")({
       { property: "og:description", content: "Access your Aroma Abadi workspace." },
     ],
   }),
-  // Beauty Ambassador login has no visible entry point in the UI (BAs don't
+  // Beauty Advisor login has no visible entry point in the UI (BAs don't
   // get dashboard access, so it isn't advertised) — /auth?mode=ba is the
   // deliberate back door for demoing/testing the access-denied flow.
   validateSearch: (search: Record<string, unknown>): { mode?: "ba" } =>
@@ -221,7 +221,7 @@ function AuthPage() {
                 >
                   <ArrowLeft className="h-3 w-3" /> Back to Sign In
                 </button>
-                <h2 className="text-2xl font-semibold tracking-tight">Beauty Ambassador Login</h2>
+                <h2 className="text-2xl font-semibold tracking-tight">Beauty Advisor Login</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Sign in with your WhatsApp number and password.
                 </p>
@@ -277,7 +277,7 @@ function AuthPage() {
             )}
           </div>
 
-          {/* BA Login Form — Beauty Ambassadors don't get dashboard access;
+          {/* BA Login Form — Beauty Advisors don't get dashboard access;
               a successful submit routes to /access-denied, not "/". */}
           {mode === "ba" && (
             <form

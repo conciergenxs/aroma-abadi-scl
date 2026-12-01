@@ -24,7 +24,7 @@ export type Attachment = {
 };
 
 /* Module and card copy is authored in both languages and stored side by side:
- * the BA app renders whichever one matches the language a Beauty Ambassador
+ * the BA app renders whichever one matches the language a Beauty Advisor
  * picked in their LMS profile. The artwork is shared — only the words differ,
  * so a cover is uploaded once. */
 export type ContentLang = "en" | "id";
@@ -307,8 +307,8 @@ function seed(): Brand[] {
         },
         {
           id: "mod-dg-b-5",
-          name: "Ambassador Program Brief",
-          nameId: "Brief Program Ambassador",
+          name: "Advisor Program Brief",
+          nameId: "Brief Program Advisor",
           coverUrl: kc1,
           knowledgeCards: [],
         },

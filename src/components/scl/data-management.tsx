@@ -596,7 +596,7 @@ function RecentlyDeletedContactsPage() {
   const labelById = (id: string) => labels.find((l) => l.id === id);
   const listById = (id: string) => lists.find((l) => l.id === id);
 
-  // A Beauty Ambassador's LMS account lives in its own system, so a purge here
+  // A Beauty Advisor's LMS account lives in its own system, so a purge here
   // never touches it. Saying so stops anyone hunting for a step that isn't
   // there — a BA is not a workspace user and never appears in User Management.
   const selectedBaCount = useMemo(
@@ -778,8 +778,8 @@ function RecentlyDeletedContactsPage() {
                 <>
                   {" "}
                   {selectedBaCount === 1
-                    ? "One of them is a Beauty Ambassador — their LMS account is separate and keeps working."
-                    : `${selectedBaCount} of them are Beauty Ambassadors — their LMS accounts are separate and keep working.`}
+                    ? "One of them is a Beauty Advisor — their LMS account is separate and keeps working."
+                    : `${selectedBaCount} of them are Beauty Advisors — their LMS accounts are separate and keep working.`}
                 </>
               )}
             </div>

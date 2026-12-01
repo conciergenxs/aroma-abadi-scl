@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-/** The roles a Beauty Ambassador record can hold — one list, so a BA created
+/** The roles a Beauty Advisor record can hold — one list, so a BA created
  * from Contacts can be given the same positions as one created here. */
 export const BA_POSITIONS = ["BA", "Senior BA", "Supervisor", "Area Manager", "Staff"] as const;
 

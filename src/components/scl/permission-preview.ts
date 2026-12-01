@@ -222,9 +222,9 @@ const ALL_CONDITIONS: PreviewCondition[] = [
   },
   {
     id: "ba-create",
-    label: "Add Beauty Ambassadors",
+    label: "Add Beauty Advisors",
     section: "BA Enablement",
-    effect: "New Contact opens, but Beauty Ambassador can't be chosen as the type.",
+    effect: "New Contact opens, but Beauty Advisor can't be chosen as the type.",
     where: "/contacts/new",
   },
   {

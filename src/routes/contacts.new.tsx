@@ -258,7 +258,7 @@ function NewContactPage() {
                     <BadgeCheck className="h-6 w-6 text-violet-400" />
                   </div>
                   <div className="text-center">
-                    <div className="text-sm font-semibold">Beauty Ambassador</div>
+                    <div className="text-sm font-semibold">Beauty Advisor</div>
                     <div className="text-[11px] text-muted-foreground mt-1">
                       BA who sells and promotes products in-store
                     </div>
@@ -290,7 +290,7 @@ function NewContactPage() {
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
-              <h1 className="text-sm font-medium">Create Beauty Ambassador</h1>
+              <h1 className="text-sm font-medium">Create Beauty Advisor</h1>
               <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-violet-600 text-white border border-violet-700">
                 BA
               </span>

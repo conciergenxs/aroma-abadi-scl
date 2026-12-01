@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 /* Who is signed in to the dashboard, and what they are allowed to do.
  *
  * Two populations use this product and only one of them lands here: Beauty
- * Ambassadors sign in to the LMS and are turned away from the dashboard at
+ * Advisors sign in to the LMS and are turned away from the dashboard at
  * login. Everyone in this store is Aroma Abadi staff.
  *
  * The role decides what the person can reach. It is granted in Roles &
@@ -194,7 +194,7 @@ export function useWorkspaceTimeZone(): string {
 
 /* ── What each role may reach ─────────────────────────────────────────────
  * Aroma Abadi runs on four roles. The two that carry real risk are editing
- * the knowledge a Beauty Ambassador reads in the LMS, and creating the BA
+ * the knowledge a Beauty Advisor reads in the LMS, and creating the BA
  * accounts themselves — so those are the capabilities the rest hangs off. */
 
 export type Capability =

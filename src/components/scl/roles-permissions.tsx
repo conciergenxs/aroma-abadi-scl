@@ -62,7 +62,7 @@ type CategorySection = { id: string; label: string; categories: PermCategory[] }
 /* The permission tree follows this product's own menu. The version inherited
  * from the generic SCL described a different app — calls, payment links, live
  * monitoring — while saying nothing about the two things that actually carry
- * risk here: the knowledge every Beauty Ambassador reads in the LMS, and the
+ * risk here: the knowledge every Beauty Advisor reads in the LMS, and the
  * BA accounts themselves. */
 /* The permission tree, as the client's review left it.
  *
@@ -81,7 +81,7 @@ const SCHEMA: CategorySection[] = [
         id: "inbox",
         label: "Inbox",
         masterLabel: "Inbox Access",
-        masterDescription: "Read WhatsApp conversations with customers and Beauty Ambassadors.",
+        masterDescription: "Read WhatsApp conversations with customers and Beauty Advisors.",
         groups: [
           {
             id: "inbox-basic",
@@ -184,7 +184,7 @@ const SCHEMA: CategorySection[] = [
       },
       {
         id: "ba",
-        label: "Beauty Ambassadors",
+        label: "Beauty Advisors",
         masterLabel: "BA Access",
         masterDescription: "The BA view in Contacts and their LMS credentials.",
         groups: [
@@ -192,7 +192,7 @@ const SCHEMA: CategorySection[] = [
             id: "ba-write",
             label: "Accounts",
             items: [
-              { id: "ba-create", label: "Add Beauty Ambassadors" },
+              { id: "ba-create", label: "Add Beauty Advisors" },
               { id: "ba-edit", label: "Edit BA Details & Brand Assignment" },
               { id: "ba-password", label: "Reveal LMS Passwords" },
             ],
@@ -424,7 +424,7 @@ const SEED_ROLES: Role[] = [
   {
     id: "r-leader",
     name: "Leader",
-    description: "Holds a team of Beauty Ambassadors: their accounts, their passwords, their day.",
+    description: "Holds a team of Beauty Advisors: their accounts, their passwords, their day.",
     state: buildStateForRole("Leader"),
   },
   {

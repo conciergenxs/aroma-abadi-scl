@@ -20,7 +20,7 @@ const CLAUSES: Clause[] = [
     heading: "Who these terms bind",
     lead: "These terms apply to everyone who signs in to the ARMA workspace, and to Aroma Abadi as the company that runs it.",
     body: [
-      "ARMA is the workspace Aroma Abadi uses to manage customer conversations on WhatsApp, the Beauty Ambassador roster, product knowledge, broadcasts, promo codes and the record of orders. Signing in means you accept these terms on behalf of yourself and of Aroma Abadi.",
+      "ARMA is the workspace Aroma Abadi uses to manage customer conversations on WhatsApp, the Beauty Advisor roster, product knowledge, broadcasts, promo codes and the record of orders. Signing in means you accept these terms on behalf of yourself and of Aroma Abadi.",
       "If you are using ARMA as part of your work for a brand partner or an agency, you confirm that you are authorised to do so and that your employer accepts these terms too.",
     ],
   },
@@ -34,11 +34,11 @@ const CLAUSES: Clause[] = [
     ],
   },
   {
-    heading: "Beauty Ambassador accounts",
-    lead: "A Beauty Ambassador has an LMS login, not a workspace account — the two are separate systems.",
+    heading: "Beauty Advisor accounts",
+    lead: "A Beauty Advisor has an LMS login, not a workspace account — the two are separate systems.",
     body: [
-      "Beauty Ambassadors sign in to the Aroma Abadi LMS with their WhatsApp number and a generated password. That account gives them training content and their own records. It does not give them access to ARMA, and a Beauty Ambassador never appears in User Management.",
-      "Workspace members with the right permission can see a Beauty Ambassador's record, reveal their LMS password and reset it. Treat those credentials as you would your own: reveal one only when you need it, and never pass it on outside the people who manage that Ambassador.",
+      "Beauty Advisors sign in to the Aroma Abadi LMS with their WhatsApp number and a generated password. That account gives them training content and their own records. It does not give them access to ARMA, and a Beauty Advisor never appears in User Management.",
+      "Workspace members with the right permission can see a Beauty Advisor's record, reveal their LMS password and reset it. Treat those credentials as you would your own: reveal one only when you need it, and never pass it on outside the people who manage that Advisor.",
     ],
   },
   {

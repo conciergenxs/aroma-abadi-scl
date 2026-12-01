@@ -587,7 +587,7 @@ function UserManagementPage() {
   };
 
   /* ── Handing over a Leader's team ──────────────────────────────────
-   * Every Beauty Ambassador reports to a Leader, so the last thing
+   * Every Beauty Advisor reports to a Leader, so the last thing
    * that happens before one stops being a Leader — by changing role or by
    * being removed — is deciding who takes their BAs. With no one else to take
    * them, the change doesn't happen at all. */
@@ -940,7 +940,7 @@ function CoordinatorHandoverModal({
             <p className="mt-0.5 text-[12px] text-muted-foreground">
               {leaving} looks after{" "}
               <span className="font-medium text-foreground">
-                {baCount} Beauty Ambassador{baCount === 1 ? "" : "s"}
+                {baCount} Beauty Advisor{baCount === 1 ? "" : "s"}
               </span>
               .
             </p>

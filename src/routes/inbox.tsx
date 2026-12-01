@@ -541,7 +541,7 @@ function InboxPage() {
       if (v === "my")
         return { title: "My Inbox", subtitle: "Showing conversations assigned to you" };
       if (v === "ba")
-        return { title: "BA Inbox", subtitle: "Showing conversations with Beauty Ambassadors" };
+        return { title: "BA Inbox", subtitle: "Showing conversations with Beauty Advisors" };
       return { title: "All Inbox", subtitle: "Showing every conversation across your workspace" };
     }
     if (activeFilter.kind === "stage") {

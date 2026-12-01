@@ -10,7 +10,7 @@ export const Route = createFileRoute("/access-denied")({
       { title: "Access Denied — Aroma Abadi" },
       {
         name: "description",
-        content: "Beauty Ambassador accounts don't have access to the ARMA dashboard.",
+        content: "Beauty Advisor accounts don't have access to the ARMA dashboard.",
       },
     ],
   }),
@@ -31,7 +31,7 @@ function AccessDeniedPage() {
         </div>
         <h1 className="text-2xl font-semibold tracking-tight">You can't access this page</h1>
         <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-          Beauty Ambassador accounts are for the Aroma Abadi WhatsApp assistant and LMS only. The
+          Beauty Advisor accounts are for the Aroma Abadi WhatsApp assistant and LMS only. The
           ARMA dashboard is reserved for workspace admins and team members.
         </p>
         <a

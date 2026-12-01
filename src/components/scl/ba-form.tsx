@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { baStore, BA_POSITIONS, type BA } from "./ba-store";
 import { useSkuStore } from "./sku-store";
 
-/* The one form for a Beauty Ambassador's LMS account — opened from the BA view
+/* The one form for a Beauty Advisor's LMS account — opened from the BA view
  * in Contacts to add one, and from a BA's own record to change theirs. It used
  * to live on a separate /ba directory page; that page is gone, so the form
  * moved here where both callers can reach it. */
@@ -74,10 +74,10 @@ export function BAForm({
         <div className="p-5 border-b border-border flex items-start justify-between">
           <div>
             <div className="inline-flex items-center gap-2 text-sm text-primary mb-1">
-              <BadgeCheck className="h-3.5 w-3.5" /> Beauty Ambassador
+              <BadgeCheck className="h-3.5 w-3.5" /> Beauty Advisor
             </div>
             <div className="text-base font-semibold">
-              {initial ? "Edit Beauty Ambassador" : "Add New Beauty Ambassador"}
+              {initial ? "Edit Beauty Advisor" : "Add New Beauty Advisor"}
             </div>
           </div>
           <button

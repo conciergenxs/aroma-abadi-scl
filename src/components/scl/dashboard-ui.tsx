@@ -240,11 +240,17 @@ export function InfoHint({ text }: { text: string }) {
       </TooltipTrigger>
       {/* whitespace-pre-line so a hint can put its own break in: a
           parenthetical that names the same figure a second way belongs on
-          its own line, not wrapped wherever 240px happens to run out.
-          Strings without a newline are unaffected. */}
+          its own line, not wrapped wherever the box happens to run out.
+          Strings without a newline are unaffected.
+          320, not 240: the longest hint line here, "Rate of broadcast
+          messages received by contacts", measures 284px, and with the 24px
+          of padding either side the box has to reach 308 before it stops
+          wrapping that line on its own and pushing "(Reach ÷ Sent)" onto a
+          third. The box only grows for a hint that needs it; the short ones
+          measured 156 to 199 and are untouched. */}
       <TooltipContent
         side="top"
-        className="max-w-[240px] whitespace-pre-line text-center leading-snug bg-popover text-popover-foreground border border-border shadow-lg"
+        className="max-w-[320px] whitespace-pre-line text-center leading-snug bg-popover text-popover-foreground border border-border shadow-lg"
       >
         {text}
       </TooltipContent>

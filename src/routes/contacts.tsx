@@ -79,7 +79,7 @@ const COLORS: LabelColor[] = ["indigo", "pink", "emerald", "amber", "sky", "viol
 
 function ContactsPage() {
   usePreviewGate("contacts");
-  // Without the Beauty Ambassadors module there is no BA view and no BA in the
+  // Without the Beauty Advisors module there is no BA view and no BA in the
   // list at all — Contacts reads as customers only.
   const baGate = usePermission("ba", useCan("ba.view"));
   const baSeen = baGate.allowed;
@@ -294,7 +294,7 @@ function ContactsPage() {
           : activeView === "mine"
             ? `${visibleContacts.length} contacts assigned to you`
             : activeView === "ba"
-              ? `${visibleContacts.length} Beauty Ambassadors`
+              ? `${visibleContacts.length} Beauty Advisors`
               : `${liveContacts.length} contacts · ${lists.length} audiences`
       }
       noPadding
@@ -751,8 +751,8 @@ function ContactsPage() {
           selectedBaCount > 0
             ? `They'll move to Recently Deleted in Settings → Data Management, where you can restore them. ${
                 selectedBaCount === 1
-                  ? "One of them is a Beauty Ambassador — their LMS account is separate and keeps working."
-                  : `${selectedBaCount} of them are Beauty Ambassadors — their LMS accounts are separate and keep working.`
+                  ? "One of them is a Beauty Advisor — their LMS account is separate and keeps working."
+                  : `${selectedBaCount} of them are Beauty Advisors — their LMS accounts are separate and keep working.`
               }`
             : "They'll move to Recently Deleted in Settings → Data Management, where you can restore them."
         }

@@ -21,7 +21,7 @@ import { ConfirmDialog, type ConfirmDialogProps } from "@/components/scl/confirm
 import { useCan } from "@/components/scl/session-store";
 import { usePermission, usePreviewGate } from "@/components/scl/permission-preview";
 
-/** Knowledge is what every Beauty Ambassador reads in the LMS, so editing it
+/** Knowledge is what every Beauty Advisor reads in the LMS, so editing it
  *  is held to the two roles that answer for it. */
 const KNOWLEDGE_LOCKED = "Only an Admin or Super Admin can change knowledge content.";
 import { RichTextEditor, htmlToText } from "@/components/scl/rich-text-editor";
@@ -667,7 +667,7 @@ function ModulesCard({
 }) {
   const copy = MODULE_CARD_COPY[level];
   // Which language this section is read in. The BA app picks it up from the
-  // Beauty Ambassador's LMS profile; here it is a preview switch, and the
+  // Beauty Advisor's LMS profile; here it is a preview switch, and the
   // artwork stays the same either way.
   const [lang, setLang] = useState<ContentLang>("en");
 
@@ -1837,7 +1837,7 @@ function ModuleFormModal({
   onSubmit: (input: ModuleInput) => void;
 }) {
   // One cover, two names: the BA app shows whichever matches the Beauty
-  // Ambassador's LMS language, so neither side may be left empty.
+  // Advisor's LMS language, so neither side may be left empty.
   const [nameEn, setNameEn] = useState(initial?.name || "");
   const [nameId, setNameId] = useState(initial?.nameId || "");
   const [lang, setLang] = useState<ContentLang>("en");
@@ -2276,7 +2276,7 @@ function KnowledgeCardForm({
   onSubmit: (data: Omit<KnowledgeCard, "id">) => void;
 }) {
   // One cover, two sets of words. A card reaches the BA app in the language
-  // the Beauty Ambassador picked, so both sides are written before it saves.
+  // the Beauty Advisor picked, so both sides are written before it saves.
   const [lang, setLang] = useState<ContentLang>("en");
   const [titleEn, setTitleEn] = useState(initial?.title || "");
   const [titleId, setTitleId] = useState(initial?.titleId || "");
