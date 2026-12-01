@@ -89,7 +89,11 @@ import {
   trendLabel,
 } from "@/components/scl/dashboard-ui";
 import { CrmLoyaltyAnalytics } from "@/components/scl/loyalty-analytics-section";
-import { BoundedDateInput, fmtDateWithYear } from "@/components/scl/date-range-popover";
+import {
+  BoundedDateInput,
+  fmtDateRange,
+  fmtDateWithYear,
+} from "@/components/scl/date-range-popover";
 import { LITE_MODE, PUBLIC_SITE } from "@/lib/feature-flags";
 
 export const Route = createFileRoute("/")({
@@ -778,10 +782,17 @@ function DateRangePopover({
               label="To date"
               onCommit={(iso) => onChange({ start: requested.start, end: iso }, null)}
             />
-            {/* Nothing is said about the six-month rule until it actually
-                bites. The standing note that used to sit here was explaining
-                a limit most ranges never meet, so it is gone; the amber line
-                below appears only when a range really was shortened. */}
+            {/* What the data covers, which is the one fact you need before
+                picking a date. The six-month rule used to be spelled out
+                here too, which put two different spans in one line and the
+                second one named years this control will not use; it is said
+                by the amber line below instead, and only when a range
+                really was shortened. */}
+            {!clipped && (
+              <p className="px-2 pt-0.5 text-[12px] leading-snug text-muted-foreground">
+                Data runs {fmtDateRange(fullRange.start, fullRange.end)}.
+              </p>
+            )}
             {clipped && (
               <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[12px] leading-snug text-amber-700">
                 You asked for {fmtDateWithYear(requested.start)} – {fmtDateWithYear(requested.end)}.
