@@ -792,8 +792,12 @@ function DateRangePopover({
               </p>
             ) : (
               <p className="px-2 pt-0.5 text-[12px] leading-snug text-muted-foreground">
-                Up to {MAX_RANGE_MONTHS} months, back to {fmtDateWithYear(windowStart)}. Data runs{" "}
-                {fmtDateRange(fullRange.start, fullRange.end)}.
+                {/* One rule, in the order it is met: how long a range may be,
+                    then what happens if you ask for longer. It used to also
+                    print the span the data covers, which starts in 2023 and
+                    so advertised dates this control will not use. */}
+                Up to {MAX_RANGE_MONTHS} months. A longer range shows its last{" "}
+                {MAX_RANGE_MONTHS} months.
               </p>
             )}
           </div>
