@@ -241,11 +241,15 @@ export function InfoHint({ text }: { text: string }) {
       {/* whitespace-pre-line so a hint can put its own break in: a
           parenthetical that names the same figure a second way belongs on
           its own line, not wrapped wherever the box happens to run out.
-          Strings without a newline are unaffected, and wrap at 240 as they
-          always did. */}
+          Strings without a newline are unaffected.
+          360, not 240: the longest hint, Delivery Rate's, measures 426px on
+          one line, so at 240 it wrapped onto three and "(Reach ÷ Sent)."
+          landed on the last. 360 leaves room for everything up to that
+          bracket on the first line. A box only grows to what its own words
+          need, so the short hints stay at the 156 to 199 they measured. */}
       <TooltipContent
         side="top"
-        className="max-w-[240px] whitespace-pre-line text-center leading-snug bg-popover text-popover-foreground border border-border shadow-lg"
+        className="max-w-[360px] whitespace-pre-line text-center leading-snug bg-popover text-popover-foreground border border-border shadow-lg"
       >
         {text}
       </TooltipContent>
