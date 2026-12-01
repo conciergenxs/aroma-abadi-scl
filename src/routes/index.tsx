@@ -89,11 +89,7 @@ import {
   trendLabel,
 } from "@/components/scl/dashboard-ui";
 import { CrmLoyaltyAnalytics } from "@/components/scl/loyalty-analytics-section";
-import {
-  BoundedDateInput,
-  fmtDateRange,
-  fmtDateWithYear,
-} from "@/components/scl/date-range-popover";
+import { BoundedDateInput, fmtDateWithYear } from "@/components/scl/date-range-popover";
 import { LITE_MODE, PUBLIC_SITE } from "@/lib/feature-flags";
 
 export const Route = createFileRoute("/")({
@@ -185,8 +181,7 @@ function AudienceSection({ audience }: { audience: AudienceReading }) {
   const { ref, inView } = useRevealOnScroll<HTMLDivElement>();
   const { start, end, range, singleDay } = audience;
   // The year is stated once, on the end date, unless the two ends disagree
-  // about it — the same rule fmtDateRange follows, applied to two labels
-  // instead of one string.
+  // about it, which is the rule the picker states in its own words.
   const sameYear = range.start.slice(0, 4) === range.end.slice(0, 4);
   const startLabel = sameYear ? fmtShortDate(range.start) : fmtDateWithYear(range.start);
   // A one-day window has no span to state, and printing the date twice (once
@@ -717,7 +712,6 @@ function DateRangePopover({
   }, [open]);
 
   const label = selectedLabel ?? `${fmtShortDate(range.start)} – ${fmtShortDate(range.end)}`;
-  const windowStart = maxWindowFor(fullRange.end).start;
 
   return (
     <div ref={ref} className="relative">
@@ -796,8 +790,8 @@ function DateRangePopover({
                     then what happens if you ask for longer. It used to also
                     print the span the data covers, which starts in 2023 and
                     so advertised dates this control will not use. */}
-                Up to {MAX_RANGE_MONTHS} months. A longer range shows its last{" "}
-                {MAX_RANGE_MONTHS} months.
+                Up to {MAX_RANGE_MONTHS} months. A longer range shows its last {MAX_RANGE_MONTHS}{" "}
+                months.
               </p>
             )}
           </div>
