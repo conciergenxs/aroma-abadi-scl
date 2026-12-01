@@ -240,7 +240,15 @@ export function PhoneField({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Escape") setOpen(false);
+                if (e.key === "Escape") {
+                  // Closes the country list and nothing else. Without this
+                  // the key carries on up to whatever is listening above —
+                  // inside the invite modal that was the modal itself, so
+                  // dismissing the list threw away the invitation with it.
+                  e.stopPropagation();
+                  setOpen(false);
+                  return;
+                }
                 if (e.key === "Enter" && matches[0]) {
                   e.preventDefault();
                   pick(matches[0]);
