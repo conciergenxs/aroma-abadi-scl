@@ -778,20 +778,15 @@ function DateRangePopover({
               label="To date"
               onCommit={(iso) => onChange({ start: requested.start, end: iso }, null)}
             />
-            {clipped ? (
+            {/* Nothing is said about the six-month rule until it actually
+                bites. The standing note that used to sit here was explaining
+                a limit most ranges never meet, so it is gone; the amber line
+                below appears only when a range really was shortened. */}
+            {clipped && (
               <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[12px] leading-snug text-amber-700">
                 You asked for {fmtDateWithYear(requested.start)} – {fmtDateWithYear(requested.end)}.
                 Every segment here is defined over 6 months, so the last {MAX_RANGE_MONTHS} months
                 of it are shown.
-              </p>
-            ) : (
-              <p className="px-2 pt-0.5 text-[12px] leading-snug text-muted-foreground">
-                {/* One rule, in the order it is met: how long a range may be,
-                    then what happens if you ask for longer. It used to also
-                    print the span the data covers, which starts in 2023 and
-                    so advertised dates this control will not use. */}
-                Up to {MAX_RANGE_MONTHS} months. A longer range shows its last {MAX_RANGE_MONTHS}{" "}
-                months.
               </p>
             )}
           </div>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { fmtIDR, fmtNum, fmtPctDec } from "@/lib/fmt";
 import { SectionCard } from "@/components/scl/app-shell";
-import { BoundedDateInput, fmtDateWithYear } from "@/components/scl/date-range-popover";
+import { BoundedDateInput } from "@/components/scl/date-range-popover";
 import {
   chartTooltipStyle,
   chartLabelStyle,
@@ -231,10 +231,6 @@ function DateRangeControl({
               label="To date"
               onCommit={(iso) => onCustomChange({ end: iso })}
             />
-            <p className="px-2 pt-0.5 text-[12px] text-muted-foreground">
-              Loyalty data runs {fmtDateWithYear(CUSTOM_RANGE_MIN)} –{" "}
-              {fmtDateWithYear(CUSTOM_RANGE_MAX)}.
-            </p>
           </div>
         </div>
       )}
