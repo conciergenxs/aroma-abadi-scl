@@ -523,15 +523,19 @@ select {
  * Unlayered on purpose: that beats Tailwind's own utility layer, the same
  * trick .scl-date-input uses below.
  *
- * Focus is still shown. Every field in this app shifts its border colour on
- * focus, and that is now the whole of the cue: a field that gave no sign at
- * all would strand anyone navigating by keyboard. */
+ * Focus is still shown, by the field's own edge going darker. Measured
+ * first: only the sign-in page shifted its border on focus, so taking the
+ * halo away on its own left the search fields on Contacts, Promo Codes and
+ * Broadcasts with no sign at all that they were the field being typed in.
+ * The edge is a plain darker grey rather than the maroon, because maroon is
+ * the colour that was asked to go. */
 :is(input, textarea, select):focus,
 :is(input, textarea, select):focus-visible {
   --tw-ring-shadow: 0 0 #0000;
   --tw-ring-offset-shadow: 0 0 #0000;
   box-shadow: none;
   outline: none;
+  border-color: oklch(0.52 0.015 60 / 75%);
 }
 
 /* ---- Sidebar / nav links ---- */

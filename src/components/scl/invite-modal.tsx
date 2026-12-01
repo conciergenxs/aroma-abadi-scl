@@ -2,7 +2,8 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { AI_AGENTS, type AIAgent } from "@/components/scl/agents";
 import whatsappAsset from "@/assets/whatsapp.png";
-import { Bot, Copy as CopyIcon, Phone, RefreshCw, UserPlus, X as XIcon, Zap } from "lucide-react";
+import { Bot, Copy as CopyIcon, RefreshCw, UserPlus, X as XIcon, Zap } from "lucide-react";
+import { PhoneField } from "./phone-field";
 import { toast } from "sonner";
 
 // Module-level workspace agents store. Seeded with example agents so
@@ -137,18 +138,12 @@ function WhatsAppTab({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="space-y-3">
+      {/* The same field the sign-in page uses. An invitation is the first
+          time a number is written down, so the country is settled here
+          rather than left to whoever types it, and the trunk zero people
+          habitually type is dropped before it is stored. */}
       <Field label="WhatsApp number" required>
-        <div className="relative">
-          <Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <input
-            autoFocus
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+62 812 3456 7890"
-            className={`${inputCls} pl-8`}
-          />
-        </div>
+        <PhoneField value={phone} onChange={setPhone} autoComplete="tel" />
       </Field>
       <Field
         label="Role"

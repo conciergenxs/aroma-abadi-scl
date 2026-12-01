@@ -196,7 +196,7 @@ export function PhoneField({
           read as one answer rather than two fields that happen to touch.
           The ring is on the shell for the same reason. */}
       <div
-        className={`flex items-stretch rounded-md border border-border bg-card/60 transition focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/20 ${
+        className={`flex items-stretch rounded-md border border-border bg-card/60 transition focus-within:border-foreground/40 ${
           disabled ? "opacity-60" : ""
         }`}
       >
