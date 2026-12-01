@@ -670,32 +670,20 @@ function addDaysIso(iso: string, days: number): string {
 }
 
 /**
- * The windows the Overview offers, longest-ago last.
+ * The one window the Overview names. Everything else is a custom range.
  *
- * There is no "Lifetime" here any more. Every segment on this page is defined
- * against the last six months, so an all-time view was answering a different
- * question than the one its tiles were labelled with. "Today" took its place
- * at the top of the list, and six months is the longest window offered —
- * which is also the cap a custom range is held to.
+ * There were trailing windows here, and before them a Lifetime view. Both
+ * went at the owner's call: the trailing ones because a reader who wants a
+ * period can say which, and Lifetime because every segment on this page is
+ * defined against the last six months, so an all-time view answered a
+ * different question than its tiles were labelled with. Six months is still
+ * the cap a custom range is held to.
  *
- * Every window is measured back from the last day the data has, not from the
- * wall clock, so "Last 7 Days" is seven days of actual trading rather than a
- * week that may be half empty.
+ * "By Today" is the last day the data has, not the wall clock's today, so it
+ * always lands on real trading.
  */
 function overviewPresets(fullRange: DateRange): { label: string; range: DateRange }[] {
-  const clampStart = (iso: string) => (iso < fullRange.start ? fullRange.start : iso);
-  const trailing = (days: number) => ({
-    start: clampStart(addDaysIso(fullRange.end, -(days - 1))),
-    end: fullRange.end,
-  });
-  const sixMonths = maxWindowFor(fullRange.end);
-  return [
-    { label: "By Today", range: { start: fullRange.end, end: fullRange.end } },
-    { label: "7 Days", range: trailing(7) },
-    { label: "30 Days", range: trailing(30) },
-    { label: "90 Days", range: trailing(90) },
-    { label: "6 Months", range: { start: clampStart(sixMonths.start), end: sixMonths.end } },
-  ];
+  return [{ label: "By Today", range: { start: fullRange.end, end: fullRange.end } }];
 }
 
 function DateRangePopover({
@@ -827,14 +815,12 @@ function Dashboard() {
   // longer than six months is shortened to its last six. Both are kept so
   // the picker can show the dates in force and still say which ones were
   // typed.
-  const [requested, setRequested] = useState<DateRange>(() => {
-    const end = fullRange.end;
-    const start = addDaysIso(end, -29);
-    return { start: start < fullRange.start ? fullRange.start : start, end };
-  });
-  // Opening on a single day would be a near-empty dashboard, and there is no
-  // all-time view left to open on, so the month is the landing window.
-  const [selectedLabel, setSelectedLabel] = useState<string | null>("30 Days");
+  const [requested, setRequested] = useState<DateRange>(() => ({
+    start: fullRange.end,
+    end: fullRange.end,
+  }));
+  // The only window the page still names, so it is the one it opens on.
+  const [selectedLabel, setSelectedLabel] = useState<string | null>("By Today");
   const { range, clipped } = useMemo(() => clipToMaxWindow(requested), [requested]);
 
   const applyRange = (next: DateRange, presetLabel: string | null) => {
