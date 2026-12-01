@@ -86,11 +86,13 @@ export function lifetimePresets(bounds: DateRange): RangePreset[] {
  * falls inside the bounds, and on blur snaps anything still outside them to
  * the nearest date the data actually has.
  *
- * The calendar opens from its icon, not from a click anywhere in the field.
- * Opening it on any click was tried and measured: with the picker up, Chrome
- * routes the keys to the calendar, so "01/06/2025" typed into the field came
- * out as 01 Nov 2026. A click in the text is how you reach a segment to type
- * into, so the icon keeps the picker and the text keeps the caret.
+ * Clicking the date opens the calendar. The icon alone was too small a
+ * target to be the only way in, and nobody looked for it.
+ *
+ * It opens on the first click only. Opening on every click was tried and
+ * measured: with the picker up, Chrome routes the keys to the calendar, so
+ * "01/06/2025" typed into a field came out as 01 Nov 2026. Once the field
+ * has focus it is being typed in, and a further click just moves the caret.
  */
 export function BoundedDateInput({
   value,
@@ -112,6 +114,11 @@ export function BoundedDateInput({
   className?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Whether the field already had focus when a click started. A click that
+  // arrives on an unfocused field is someone reaching for the date; a click
+  // on a field they are already editing is someone moving the caret.
+  const hadFocus = useRef(false);
   const clamp = (iso: string) => (iso < min ? min : iso > max ? max : iso);
   // Something outside the field moved the date — a preset, a Clear button,
   // the other end of the range. Whatever was half-typed here is answering a
@@ -136,8 +143,24 @@ export function BoundedDateInput({
   return (
     <div className="space-y-1">
       <input
+        ref={inputRef}
         type="date"
         value={draft ?? value}
+        onMouseDown={() => {
+          hadFocus.current = document.activeElement === inputRef.current;
+        }}
+        onClick={() => {
+          // Clicking the date opens the calendar, which is what everyone
+          // expects and what the icon alone was failing to offer.
+          //
+          // It is guarded rather than unconditional because an open picker
+          // takes the keystrokes: when this fired on every click, a click
+          // to reposition the caret mid-edit reopened the calendar and
+          // "01/06/2025" came out as 01 Nov 2026. A field that already has
+          // focus is being typed in, so it is left alone.
+          if (hadFocus.current) return;
+          inputRef.current?.showPicker?.();
+        }}
         min={min}
         max={max}
         aria-label={label}
