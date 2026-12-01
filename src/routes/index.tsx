@@ -210,7 +210,7 @@ function AudienceSection({ audience }: { audience: AudienceReading }) {
       label: "Active Contacts",
       from: start.activeContacts,
       to: end.activeContacts,
-      info: "Contacts who interacted in the last 6 months.",
+      info: "Contacts who interacted in the\nlast 6 months.",
     },
     {
       icon: BadgeCheck,
