@@ -31,8 +31,8 @@ function AccessDeniedPage() {
         </div>
         <h1 className="text-2xl font-semibold tracking-tight">You can't access this page</h1>
         <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-          Beauty Advisor accounts are for the Aroma Abadi WhatsApp assistant and LMS only. The
-          ARMA dashboard is reserved for workspace admins and team members.
+          Beauty Advisor accounts are for the Aroma Abadi WhatsApp assistant and LMS only. The ARMA
+          dashboard is reserved for workspace admins and team members.
         </p>
         <a
           href={LMS_URL}
