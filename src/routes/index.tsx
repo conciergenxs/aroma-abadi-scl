@@ -322,7 +322,7 @@ function BroadcastSection({ broadcast }: { broadcast: BroadcastMetrics }) {
                 icon={CheckCheck}
                 label="Delivery Rate"
                 value={fmtPct(broadcast.deliveryRate)}
-                info={"Rate of broadcast messages received by contacts\n(Reach ÷ Sent)."}
+                info="Rate of broadcast messages received by contacts (Reach ÷ Sent)."
               />
               <MetricStat
                 icon={Eye}
