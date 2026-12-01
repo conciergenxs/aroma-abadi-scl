@@ -297,13 +297,13 @@ function BroadcastSection({ broadcast }: { broadcast: BroadcastMetrics }) {
             value={fmtNum(broadcast.broadcastSent)}
             sub={`across ${fmtNum(broadcast.campaignsSent)} broadcasts`}
             subDim
-            info="Number of broadcast messages sent."
+            info={"Number of broadcast\nmessages sent."}
           />
           <MetricStat
             icon={Megaphone}
             label="Broadcast Reach"
             value={fmtNum(broadcast.reach)}
-            info="Number of broadcast message recipients."
+            info={"Number of broadcast\nmessage recipients."}
           />
           <MetricStat
             icon={MessageSquare}
@@ -322,13 +322,13 @@ function BroadcastSection({ broadcast }: { broadcast: BroadcastMetrics }) {
                 icon={CheckCheck}
                 label="Delivery Rate"
                 value={fmtPct(broadcast.deliveryRate)}
-                info="Rate of broadcast messages received by contacts (Reach ÷ Sent)."
+                info={"Rate of broadcast messages received by contacts\n(Reach ÷ Sent)."}
               />
               <MetricStat
                 icon={Eye}
                 label="Read Rate"
                 value={fmtPct(broadcast.readRate)}
-                info="Rate of broadcast messages read by contacts."
+                info={"Rate of broadcast messages\nread by contacts."}
               />
             </div>
           </div>
@@ -410,7 +410,7 @@ function OrdersSection({ orders }: { orders: OrdersAndSales }) {
             icon={ClipboardList}
             label="Total Orders"
             value={fmtNum(orders.totalOrders)}
-            info="Number of incoming orders (total count)."
+            info={"Number of incoming orders\n(total count)."}
           />
           <MetricStat
             icon={Receipt}
@@ -571,7 +571,7 @@ function AveragesSection({ averages }: { averages: ReturnType<typeof computeAver
             icon={Wallet}
             label="Avg. Order Value"
             value={fmtIDR(averages.avgOrderValue)}
-            info="Average order value (Sales ÷ Orders)."
+            info={"Average order value\n(Sales ÷ Orders)."}
           />
           <MetricStat
             icon={Tags}
