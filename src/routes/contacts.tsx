@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { fmtDateEN, fmtNum } from "@/lib/fmt";
+import { SidebarPager } from "@/components/scl/sidebar-pager";
 import {
   AppShell,
   SectionCard,
@@ -777,7 +778,6 @@ function ContactsPage() {
  *  enough to message someone — is covered. */
 
 const SIDEBAR_PAGE_SIZE = 5;
-
 
 /** Clamp a page so a shrinking list never strands the view on an empty page. */
 function clampPage(page: number, total: number) {

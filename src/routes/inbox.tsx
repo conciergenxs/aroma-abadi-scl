@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { SidebarPager, clampSidebarPage } from "@/components/scl/sidebar-pager";
 import { AppShell, LabelChip, ListChip, labelDotClass } from "@/components/scl/app-shell";
 import {
   conversations,
@@ -75,6 +76,9 @@ import {
   type SentMsg,
 } from "@/components/scl/inbox-store";
 import { usePermission, usePreviewGate } from "@/components/scl/permission-preview";
+
+/** Ten labels to a page in the Inbox rail. */
+const LABEL_PAGE_SIZE = 10;
 
 export const Route = createFileRoute("/inbox")({
   head: () => ({ meta: [{ title: "Inbox — SCL" }] }),
@@ -218,6 +222,16 @@ function InboxPage() {
     id === "__unassigned" ? "Unassigned" : id === "me" ? "Me" : userLabel(id);
 
   const labelById = useMemo(() => new Map(labels.map((l) => [l.id, l] as const)), [labels]);
+
+  // The rail carries ten labels at a time. A workspace builds these up over
+  // years, and the list used to run the whole height of the rail and push
+  // everything under it off the bottom.
+  const [labelPage, setLabelPage] = useState(1);
+  const safeLabelPage = clampSidebarPage(labelPage, labels.length, LABEL_PAGE_SIZE);
+  const pagedLabels = useMemo(
+    () => labels.slice((safeLabelPage - 1) * LABEL_PAGE_SIZE, safeLabelPage * LABEL_PAGE_SIZE),
+    [labels, safeLabelPage],
+  );
 
   useEffect(() => {
     if (!contextOpen) return;
@@ -605,7 +619,7 @@ function InboxPage() {
                 <Plus className="h-3 w-3" />
               </button>
             </div>
-            {labels.map((lbl) => {
+            {pagedLabels.map((lbl) => {
               const count = contacts.filter((c) => c.labelIds.includes(lbl.id)).length;
               const active = labelFilter === lbl.id;
               return (
@@ -620,6 +634,16 @@ function InboxPage() {
                 </button>
               );
             })}
+            {/* Shown even while one page holds every label, as the Contacts
+                rail does: the count is the useful half of this control, and
+                a row that appears only once a list grows past ten reads as
+                something that broke rather than something that arrived. */}
+            <SidebarPager
+              page={safeLabelPage}
+              total={labels.length}
+              pageSize={LABEL_PAGE_SIZE}
+              onChange={setLabelPage}
+            />
             {labelModalOpen && (
               <div className="px-1 py-2 space-y-2">
                 <input
