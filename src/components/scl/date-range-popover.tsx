@@ -36,17 +36,17 @@ export function fmtDateWithYear(iso: string) {
 }
 
 /**
- * A range written the way a person says it out loud: the year once, at the
- * end — "28 Oct – 26 Nov 2026". Printing it on both ends is how a label
- * starts reading as two separate dates rather than one span.
+ * A range with the year on both ends, always: "09 Nov 2026 – 12 Nov 2026".
  *
- * The year comes back on the start date the moment the two ends disagree
- * about it, because that is exactly when leaving it off would mislead.
+ * The year used to be stated once, at the end, and dropped from the start
+ * whenever the two agreed. It reads tidier and it cost the reader a second
+ * look: a bare "09 Nov" beside a dated "12 Nov 2026" makes you check which
+ * year the first one meant before you can trust the span. Every date here
+ * now says which year it is, at the owner's call.
  */
 export function fmtDateRange(start: string, end: string): string {
   if (!start || start === end) return fmtDateWithYear(end || start);
-  const sameYear = start.slice(0, 4) === end.slice(0, 4);
-  return `${sameYear ? fmtShortDate(start) : fmtDateWithYear(start)} – ${fmtDateWithYear(end)}`;
+  return `${fmtDateWithYear(start)} – ${fmtDateWithYear(end)}`;
 }
 
 export function addDaysIso(iso: string, days: number): string {

@@ -184,10 +184,11 @@ function RankedListColumn({
 function AudienceSection({ audience }: { audience: AudienceReading }) {
   const { ref, inView } = useRevealOnScroll<HTMLDivElement>();
   const { start, end, range, singleDay } = audience;
-  // The year is stated once, on the end date, unless the two ends disagree
-  // about it, which is the rule the picker states in its own words.
-  const sameYear = range.start.slice(0, 4) === range.end.slice(0, 4);
-  const startLabel = sameYear ? fmtShortDate(range.start) : fmtDateWithYear(range.start);
+  // Both dates carry their year, even when it is the same one. A bare
+  // "09 Nov" under one figure and "12 Nov 2026" under the next reads as two
+  // kinds of date, and the reader has to work out that the first one is
+  // this year too.
+  const startLabel = fmtDateWithYear(range.start);
   // A one-day window has no span to state, and printing the date twice (once
   // in the picker, once under the figure) says nothing the reader did not
   // just choose. "Per Today" names what the figure is instead.
@@ -715,7 +716,7 @@ function DateRangePopover({
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
-  const label = selectedLabel ?? `${fmtShortDate(range.start)} – ${fmtShortDate(range.end)}`;
+  const label = selectedLabel ?? fmtDateRange(range.start, range.end);
 
   return (
     <div ref={ref} className="relative">
@@ -725,7 +726,7 @@ function DateRangePopover({
         className="inline-flex items-center gap-1.5 h-9 rounded-md border border-border bg-card/60 px-3 text-[13px] text-muted-foreground hover:text-foreground hover:bg-card transition-colors duration-150"
       >
         <Calendar className="h-3.5 w-3.5 shrink-0" />
-        <span className="max-w-[160px] truncate">{label}</span>
+        <span className="max-w-[210px] truncate">{label}</span>
         {clipped && (
           <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[12px] font-medium text-amber-700 leading-none">
             6 mo
