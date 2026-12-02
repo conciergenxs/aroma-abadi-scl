@@ -408,7 +408,12 @@ function ContactsPage() {
                   </button>
                 ))}
             </div>
-            <SidebarPager page={safeAudiencePage} total={lists.length} onChange={setAudiencePage} />
+            <SidebarPager
+              page={safeAudiencePage}
+              total={lists.length}
+              pageSize={SIDEBAR_PAGE_SIZE}
+              onChange={setAudiencePage}
+            />
           </div>
         </aside>
 
@@ -773,46 +778,6 @@ function ContactsPage() {
 
 const SIDEBAR_PAGE_SIZE = 5;
 
-function SidebarPager({
-  page,
-  total,
-  onChange,
-}: {
-  page: number;
-  total: number;
-  onChange: (page: number) => void;
-}) {
-  const pages = Math.max(1, Math.ceil(total / SIDEBAR_PAGE_SIZE));
-  const from = total === 0 ? 0 : (page - 1) * SIDEBAR_PAGE_SIZE + 1;
-  const to = Math.min(page * SIDEBAR_PAGE_SIZE, total);
-  return (
-    <div className="flex items-center justify-between px-3 pt-2 text-[12px] text-muted-foreground">
-      <span className="tabular-nums">
-        {from}–{to} of {total}
-      </span>
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => onChange(page - 1)}
-          disabled={page <= 1}
-          aria-label="Previous page"
-          className="tap press h-6 w-6 grid place-items-center rounded border border-border hover:bg-gray-50 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
-        >
-          ‹
-        </button>
-        <button
-          type="button"
-          onClick={() => onChange(page + 1)}
-          disabled={page >= pages}
-          aria-label="Next page"
-          className="tap press h-6 w-6 grid place-items-center rounded border border-border hover:bg-gray-50 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
-        >
-          ›
-        </button>
-      </div>
-    </div>
-  );
-}
 
 /** Clamp a page so a shrinking list never strands the view on an empty page. */
 function clampPage(page: number, total: number) {
@@ -875,7 +840,12 @@ function BrandsNav({
         })}
       </div>
       <div className="pb-3">
-        <SidebarPager page={safePage} total={brands.length} onChange={setPage} />
+        <SidebarPager
+          page={safePage}
+          total={brands.length}
+          pageSize={SIDEBAR_PAGE_SIZE}
+          onChange={setPage}
+        />
       </div>
     </>
   );
