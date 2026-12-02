@@ -422,7 +422,13 @@ export function AppShell({
 
       {/* Main */}
       <div className="flex h-full flex-col flex-1 min-w-0 overflow-hidden">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-background/70 backdrop-blur px-4 sm:px-6">
+        {/* z-40, not z-20. A positioned element with a z-index starts its own
+            stacking context, so the notifications panel's z-50 only ranked it
+            inside this header; against the page the whole header counted as
+            20, and the Inbox's conversation header is 30, which painted over
+            the panel. 40 clears the page's own chrome and still sits under
+            the modals and overlays at 50 and above. */}
+        <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-border bg-background/70 backdrop-blur px-4 sm:px-6">
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
