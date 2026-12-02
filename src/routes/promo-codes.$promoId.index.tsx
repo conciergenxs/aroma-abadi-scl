@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate, useParams, Link } from "@tanstack/react-router";
 import { fmtDateTimeEN, fmtNum, fmtIDR } from "@/lib/fmt";
+import { useEditPromoGate } from "@/components/scl/use-edit-promo-gate";
 import { AppShell, SectionCard } from "@/components/scl/app-shell";
 import { useMemo, useState } from "react";
 import {
@@ -200,6 +201,7 @@ function PromoDetailPage() {
   const navigate = useNavigate();
   const { promos } = usePromoStore();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const editGate = useEditPromoGate();
   const [redemptionPage, setRedemptionPage] = useState(1);
   const [redemptionPageSize, setRedemptionPageSize] = useState(10);
   const [codesPage, setCodesPage] = useState(1);
@@ -596,6 +598,8 @@ function PromoDetailPage() {
       </div>
 
       {peekTx && <TransactionPeek tx={peekTx} onClose={() => setPeekTx(null)} />}
+
+      {editGate.dialog}
 
       <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
         <AlertDialogContent>
