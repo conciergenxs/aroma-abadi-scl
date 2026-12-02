@@ -28,6 +28,7 @@ import {
   type PromoCode,
   type PromoStatus,
 } from "@/components/scl/promo-store";
+import { useEditPromoGate } from "@/components/scl/use-edit-promo-gate";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -210,6 +211,7 @@ function PromoCodesPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [deletingPromo, setDeletingPromo] = useState<PromoCode | null>(null);
+  const editGate = useEditPromoGate();
 
   // The status tab narrows the list the usage tabs then cut up, so their
   // counts have to be taken from here rather than from the whole catalogue —
@@ -483,12 +485,7 @@ function PromoCodesPage() {
                           onSeeDetails={() =>
                             navigate({ to: "/promo-codes/$promoId", params: { promoId: promo.id } })
                           }
-                          onEdit={() =>
-                            navigate({
-                              to: "/promo-codes/edit/$promoId",
-                              params: { promoId: promo.id },
-                            })
-                          }
+                          onEdit={() => editGate.requestEdit(promo)}
                           onDelete={() => setDeletingPromo(promo)}
                           isDeactivated={promo.activation === "inactive"}
                           onToggleActivation={() => {
@@ -519,6 +516,8 @@ function PromoCodesPage() {
           />
         )}
       </div>
+
+      {editGate.dialog}
 
       <AlertDialog open={!!deletingPromo} onOpenChange={(open) => !open && setDeletingPromo(null)}>
         <AlertDialogContent>
