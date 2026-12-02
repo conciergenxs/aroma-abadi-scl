@@ -133,12 +133,29 @@ const avatars = [
   "DK",
 ];
 
+/**
+ * The labels a counter team actually builds up.
+ *
+ * Five was not a workspace, it was a placeholder: a rail that pages ten at
+ * a time never filled one page, so the control it carries could not be seen
+ * doing anything. These are the distinctions this business really draws —
+ * who buys what, who is owed something, who has gone quiet — so the rail
+ * reads as a year of someone's work rather than a seed.
+ */
 export const initialLabels: ContactLabel[] = [
   { id: "lb-vip", name: "VIP Customer", color: "amber" },
   { id: "lb-beauty-club", name: "Beauty Club", color: "pink" },
   { id: "lb-reseller", name: "Reseller", color: "indigo" },
   { id: "lb-ba", name: "Beauty Advisor", color: "violet" },
   { id: "lb-team", name: "Internal Team", color: "slate" },
+  { id: "lb-first-order", name: "First Order", color: "emerald" },
+  { id: "lb-repeat", name: "Repeat Buyer", color: "sky" },
+  { id: "lb-gift", name: "Gifting", color: "pink" },
+  { id: "lb-skincare", name: "Skincare Focus", color: "emerald" },
+  { id: "lb-fragrance", name: "Fragrance Focus", color: "violet" },
+  { id: "lb-waiting-stock", name: "Waiting on Stock", color: "amber" },
+  { id: "lb-refund", name: "Refund in Progress", color: "indigo" },
+  { id: "lb-dormant", name: "Dormant", color: "slate" },
 ];
 
 export const initialLists: ContactList[] = [
@@ -165,7 +182,7 @@ export const contacts: Contact[] = [
     phone: "+62 812 3456 7890",
     channel: "whatsapp",
     gender: "Female",
-    labelIds: ["lb-vip", "lb-beauty-club"],
+    labelIds: ["lb-vip", "lb-beauty-club", "lb-repeat"],
     listIds: ["ls-vip", "ls-launch", "ls-surabaya"],
     brandIds: ["brand-sisley", "brand-dg", "brand-ct"],
     lastInteraction: "2m ago",
@@ -182,7 +199,7 @@ export const contacts: Contact[] = [
     phone: "+62 813 2244 5566",
     channel: "whatsapp",
     gender: "Male",
-    labelIds: ["lb-reseller"],
+    labelIds: ["lb-reseller", "lb-waiting-stock"],
     listIds: ["ls-launch", "ls-highspend"],
     brandIds: ["brand-rimmel"],
     lastInteraction: "11m ago",
@@ -216,7 +233,7 @@ export const contacts: Contact[] = [
     phone: "+62 822 3344 7788",
     channel: "whatsapp",
     gender: "Male",
-    labelIds: [],
+    labelIds: ["lb-first-order"],
     listIds: ["ls-community", "ls-lapsed"],
     brandIds: ["brand-bm"],
     lastInteraction: "2h ago",
@@ -267,7 +284,7 @@ export const contacts: Contact[] = [
     phone: "+62 856 1122 3344",
     channel: "whatsapp",
     gender: "Female",
-    labelIds: [],
+    labelIds: ["lb-repeat", "lb-skincare"],
     listIds: ["ls-launch", "ls-community"],
     brandIds: ["brand-laura"],
     lastInteraction: "Yesterday",
@@ -386,7 +403,7 @@ export const contacts: Contact[] = [
     phone: "+62 878 9900 1122",
     channel: "whatsapp",
     gender: "Male",
-    labelIds: [],
+    labelIds: ["lb-gift"],
     listIds: ["ls-jakarta", "ls-highspend"],
     brandIds: ["brand-bm", "brand-clinique"],
     lastInteraction: "Yesterday",
@@ -454,7 +471,7 @@ export const contacts: Contact[] = [
     phone: "+62 815 4455 8899",
     channel: "whatsapp",
     gender: "Female",
-    labelIds: [],
+    labelIds: ["lb-fragrance", "lb-repeat"],
     listIds: ["ls-community", "ls-lapsed", "ls-tips"],
     brandIds: ["brand-laura", "brand-nars"],
     lastInteraction: "3d ago",
