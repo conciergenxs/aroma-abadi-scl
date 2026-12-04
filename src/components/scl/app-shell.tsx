@@ -648,8 +648,10 @@ export function AppShell({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Leave workspace?</AlertDialogTitle>
+            {/* The workspace is named in the title bar, the sidebar and the
+                tab; saying it again here only cost the line a second row. */}
             <AlertDialogDescription>
-              You will be logged out of Aroma Abadi SCL. Make sure all work is saved.
+              You will be logged out. Make sure all work is saved.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
