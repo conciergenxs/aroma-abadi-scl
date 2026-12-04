@@ -216,21 +216,21 @@ export function clipToMaxWindow(range: DateRange): { range: DateRange; clipped: 
 // ── A. Audience & Segmentation ──────────────────────────────────────────
 // The seeded contact list has no real interaction-recency history to compute
 // a 6-month window from, so these stay illustrative — but kept internally
-// consistent: activeCustomers + potentialCustomers = activeContacts.
+// consistent: activeBuyers + potentialBuyers = activeCustomers.
 export const audienceSegmentation = {
   contacts: 3180,
-  activeContacts: 1742,
-  activeCustomers: 968,
-  potentialCustomers: 774,
-  sleepingCustomers: 412,
+  activeCustomers: 1742,
+  activeBuyers: 968,
+  potentialBuyers: 774,
+  sleepingBuyers: 412,
 };
 
 export type AudienceSnapshot = {
   contacts: number;
-  activeContacts: number;
   activeCustomers: number;
-  potentialCustomers: number;
-  sleepingCustomers: number;
+  activeBuyers: number;
+  potentialBuyers: number;
+  sleepingBuyers: number;
 };
 
 /**
@@ -252,16 +252,16 @@ function historyShareAsOf(transactions: Transaction[], iso: string): number {
 export function audienceAsOf(transactions: Transaction[], iso: string): AudienceSnapshot {
   const share = historyShareAsOf(transactions, iso);
   // The two sub-segments are rounded first and the parent is their sum, so
-  // the invariant the tiles are read against — active customers plus
-  // potential customers make up every active contact — survives rounding.
-  const activeCustomers = scaleStatic(audienceSegmentation.activeCustomers, share);
-  const potentialCustomers = scaleStatic(audienceSegmentation.potentialCustomers, share);
+  // the invariant the tiles are read against — active buyers plus potential
+  // buyers make up every active customer — survives rounding.
+  const activeBuyers = scaleStatic(audienceSegmentation.activeBuyers, share);
+  const potentialBuyers = scaleStatic(audienceSegmentation.potentialBuyers, share);
   return {
     contacts: scaleStatic(audienceSegmentation.contacts, share),
-    activeContacts: activeCustomers + potentialCustomers,
-    activeCustomers,
-    potentialCustomers,
-    sleepingCustomers: scaleStatic(audienceSegmentation.sleepingCustomers, share),
+    activeCustomers: activeBuyers + potentialBuyers,
+    activeBuyers,
+    potentialBuyers,
+    sleepingBuyers: scaleStatic(audienceSegmentation.sleepingBuyers, share),
   };
 }
 

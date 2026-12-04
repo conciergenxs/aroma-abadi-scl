@@ -201,37 +201,37 @@ function AudienceSection({ audience }: { audience: AudienceReading }) {
       to: end.contacts,
       info: "Number of contacts you own\n(Total Users).",
     },
-    // "Active Contacts" and "Active Customers" count different things — this
-    // one everyone who interacted, the next only those who bought. Both were
-    // once labelled "Active Customers"; the owner's metric sheet names them
-    // apart, and the hint under each label is what settles which is which.
+    // "Active Customers" and "Active Buyers" count different things — this
+    // one everyone who interacted, the next only those who bought. The hint
+    // under each label is what settles which is which, so the two never read
+    // as the same tile named twice.
     {
       icon: UserCheck,
-      label: "Active Contacts",
-      from: start.activeContacts,
-      to: end.activeContacts,
+      label: "Active Customers",
+      from: start.activeCustomers,
+      to: end.activeCustomers,
       info: "Contacts who interacted in the\nlast 6 months.",
     },
     {
       icon: BadgeCheck,
-      label: "Active Customers",
-      from: start.activeCustomers,
-      to: end.activeCustomers,
+      label: "Active Buyers",
+      from: start.activeBuyers,
+      to: end.activeBuyers,
       info: "Contacts who made a transaction in the last 6 months.",
     },
     {
       icon: MoonStar,
-      label: "Sleeping Customers",
-      from: start.sleepingCustomers,
-      to: end.sleepingCustomers,
+      label: "Sleeping Buyers",
+      from: start.sleepingBuyers,
+      to: end.sleepingBuyers,
       info: "Contacts who made a transaction before, but not in the last 6 months.",
     },
     {
       icon: Sparkles,
-      label: "Potential Customers",
-      from: start.potentialCustomers,
-      to: end.potentialCustomers,
-      info: "Active Contacts who have never made a transaction.",
+      label: "Potential Buyers",
+      from: start.potentialBuyers,
+      to: end.potentialBuyers,
+      info: "Active Customers who have never made a transaction.",
     },
   ];
   return (
