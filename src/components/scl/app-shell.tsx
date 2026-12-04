@@ -659,8 +659,12 @@ export function AppShell({
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle>Leave workspace?</AlertDialogTitle>
-            <AlertDialogDescription>
-              You will be logged out of ARMA Dashboard. Make sure all work is saved.
+            {/* Broken after the first sentence rather than wherever 425px
+                runs out. Left to wrap on its own the second line was the
+                single word "saved.", which reads as a mistake rather than a
+                sentence. */}
+            <AlertDialogDescription className="whitespace-pre-line">
+              {"You will be logged out of ARMA Dashboard.\nMake sure all work is saved."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
