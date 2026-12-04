@@ -74,8 +74,6 @@ function TransactionsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string>("all");
   const [brand, setBrand] = useState<string>("all");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
   const contacts = useLiveContacts();
   const [open, setOpen] = useState<Transaction | null>(null);
   const { tx: linkedTx } = Route.useSearch();
@@ -98,20 +96,6 @@ function TransactionsPage() {
       transactions.filter((t) => {
         if (status !== "all" && t.status !== status) return false;
         if (brand !== "all" && !t.brandNames.includes(brand)) return false;
-        if (dateFrom) {
-          const txDate = new Date(t.date);
-          txDate.setHours(0, 0, 0, 0);
-          const from = new Date(dateFrom);
-          from.setHours(0, 0, 0, 0);
-          if (txDate < from) return false;
-        }
-        if (dateTo) {
-          const txDate = new Date(t.date);
-          txDate.setHours(23, 59, 59, 999);
-          const to = new Date(dateTo);
-          to.setHours(23, 59, 59, 999);
-          if (txDate > to) return false;
-        }
         if (search) {
           const q = search.toLowerCase();
           if (
@@ -123,7 +107,7 @@ function TransactionsPage() {
         }
         return true;
       }),
-    [transactions, status, brand, dateFrom, dateTo, search],
+    [transactions, status, brand, search],
   );
 
   const safePageSize = pageSize === 0 ? filtered.length || 1 : pageSize;
@@ -190,64 +174,34 @@ function TransactionsPage() {
                 className="h-8 w-64 max-w-full rounded-md border border-gray-200 bg-white pl-8 pr-3 text-xs focus:outline-none focus:ring-1 focus:ring-primary/40 transition-shadow"
               />
             </div>
-            <Select
-              value={status}
-              onChange={(v) => {
-                setStatus(v);
-                setPage(1);
-              }}
-              options={[
-                { value: "all", label: "All Statuses" },
-                ...TX_STATUSES.map((st) => ({ value: st, label: st })),
-              ]}
-            />
-            <Select
-              value={brand}
-              onChange={(v) => {
-                setBrand(v);
-                setPage(1);
-              }}
-              options={[
-                { value: "all", label: "All Brands" },
-                ...brands.map((c) => ({ value: c, label: c })),
-              ]}
-            />
-
-            {/* Date range */}
-            <div className="ml-auto flex items-center gap-1.5">
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => {
-                  setDateFrom(e.target.value);
+            {/* The search leads and the two things that narrow it sit
+                together at the far edge. The date window is gone with the
+                owner's call that this ledger reads all time: a filter whose
+                answer is always "everything" is a control that only ever
+                takes something away. */}
+            <div className="ml-auto flex items-center gap-2">
+              <Select
+                value={status}
+                onChange={(v) => {
+                  setStatus(v);
                   setPage(1);
                 }}
-                className="h-8 rounded-md border border-gray-200 bg-white px-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary/40 scl-date-input"
-                title="From date"
+                options={[
+                  { value: "all", label: "All Statuses" },
+                  ...TX_STATUSES.map((st) => ({ value: st, label: st })),
+                ]}
               />
-              <span className="text-[11px] text-muted-foreground">–</span>
-              <input
-                type="date"
-                value={dateTo}
-                onChange={(e) => {
-                  setDateTo(e.target.value);
+              <Select
+                value={brand}
+                onChange={(v) => {
+                  setBrand(v);
                   setPage(1);
                 }}
-                className="h-8 rounded-md border border-gray-200 bg-white px-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary/40 scl-date-input"
-                title="To date"
+                options={[
+                  { value: "all", label: "All Brands" },
+                  ...brands.map((c) => ({ value: c, label: c })),
+                ]}
               />
-              {(dateFrom || dateTo) && (
-                <button
-                  onClick={() => {
-                    setDateFrom("");
-                    setDateTo("");
-                    setPage(1);
-                  }}
-                  className="h-8 w-8 grid place-items-center rounded-md border border-gray-200 text-muted-foreground hover:text-foreground hover:bg-gray-50 transition-colors"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
             </div>
           </div>
 
