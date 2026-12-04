@@ -590,8 +590,15 @@ export function AppShell({
                   <ChevronDown className="h-3 w-3 text-muted-foreground hidden lg:block" />
                 </button>
               </DropdownMenuTrigger>
+              {/* The default highlight here is the tan accent, which is a
+                  louder thing than a menu row being pointed at. The Settings
+                  rail already settled this for lists of links: a pale grey
+                  fill and the text going full strength. */}
               <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem asChild className="text-[15px]">
+                <DropdownMenuItem
+                  asChild
+                  className="text-[15px] focus:bg-gray-50 focus:text-foreground"
+                >
                   <Link to="/settings" className="cursor-pointer flex items-center gap-2">
                     <User className="h-4 w-4 text-muted-foreground" />
                     Profile Settings
@@ -599,7 +606,7 @@ export function AppShell({
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  className="cursor-pointer text-destructive focus:text-destructive text-[15px]"
+                  className="cursor-pointer text-destructive focus:bg-gray-50 focus:text-destructive text-[15px]"
                   onClick={() => setLogoutOpen(true)}
                 >
                   <LogOut className="h-4 w-4" />
@@ -645,7 +652,11 @@ export function AppShell({
       {inviteOpen && <InviteModal onClose={() => setInviteOpen(false)} />}
 
       <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
-        <AlertDialogContent>
+        {/* Narrower than the shared default. This one asks a single short
+            question and the extra width was only making the line look lost
+            in it. Set here rather than on AlertDialogContent itself, which
+            every other dialog in the app also uses. */}
+        <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle>Leave workspace?</AlertDialogTitle>
             {/* The workspace is named in the title bar, the sidebar and the
@@ -664,7 +675,7 @@ export function AppShell({
                 navigate({ to: "/auth" });
               }}
             >
-              Ya, Logout
+              Logout
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
