@@ -72,6 +72,8 @@ function TransactionsPage() {
   const navigate = useNavigate();
   const { transactions } = useTransactionsStore();
   const [search, setSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [status, setStatus] = useState<string>("all");
   const [brand, setBrand] = useState<string>("all");
   const contacts = useLiveContacts();
@@ -96,6 +98,20 @@ function TransactionsPage() {
       transactions.filter((t) => {
         if (status !== "all" && t.status !== status) return false;
         if (brand !== "all" && !t.brandNames.includes(brand)) return false;
+        if (dateFrom) {
+          const txDate = new Date(t.date);
+          txDate.setHours(0, 0, 0, 0);
+          const from = new Date(dateFrom);
+          from.setHours(0, 0, 0, 0);
+          if (txDate < from) return false;
+        }
+        if (dateTo) {
+          const txDate = new Date(t.date);
+          txDate.setHours(23, 59, 59, 999);
+          const to = new Date(dateTo);
+          to.setHours(23, 59, 59, 999);
+          if (txDate > to) return false;
+        }
         if (search) {
           const q = search.toLowerCase();
           if (
@@ -107,7 +123,7 @@ function TransactionsPage() {
         }
         return true;
       }),
-    [transactions, status, brand, search],
+    [transactions, status, brand, dateFrom, dateTo, search],
   );
 
   const safePageSize = pageSize === 0 ? filtered.length || 1 : pageSize;
@@ -174,12 +190,10 @@ function TransactionsPage() {
                 className="h-8 w-64 max-w-full rounded-md border border-gray-200 bg-white pl-8 pr-3 text-xs focus:outline-none focus:ring-1 focus:ring-primary/40 transition-shadow"
               />
             </div>
-            {/* The search leads and the two things that narrow it sit
-                together at the far edge. The date window is gone with the
-                owner's call that this ledger reads all time: a filter whose
-                answer is always "everything" is a control that only ever
-                takes something away. */}
-            <div className="ml-auto flex items-center gap-2">
+            {/* The search leads and everything that narrows it is gathered
+                at the far edge: the two selects, then the window they are
+                read over. */}
+            <div className="ml-auto flex flex-wrap items-center gap-2">
               <Select
                 value={status}
                 onChange={(v) => {
@@ -202,6 +216,44 @@ function TransactionsPage() {
                   ...brands.map((c) => ({ value: c, label: c })),
                 ]}
               />
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => {
+                    setDateFrom(e.target.value);
+                    setPage(1);
+                  }}
+                  className="h-8 rounded-md border border-gray-200 bg-white px-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary/40 scl-date-input"
+                  title="From date"
+                  aria-label="From date"
+                />
+                <span className="text-[12px] text-muted-foreground">–</span>
+                <input
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => {
+                    setDateTo(e.target.value);
+                    setPage(1);
+                  }}
+                  className="h-8 rounded-md border border-gray-200 bg-white px-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary/40 scl-date-input"
+                  title="To date"
+                  aria-label="To date"
+                />
+                {(dateFrom || dateTo) && (
+                  <button
+                    onClick={() => {
+                      setDateFrom("");
+                      setDateTo("");
+                      setPage(1);
+                    }}
+                    aria-label="Clear the date range"
+                    className="h-8 w-8 grid place-items-center rounded-md border border-gray-200 text-muted-foreground hover:text-foreground hover:bg-gray-50 transition-colors"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
