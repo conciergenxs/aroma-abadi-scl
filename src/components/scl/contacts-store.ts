@@ -62,7 +62,7 @@ export const DEFAULT_PROPERTIES: ContactProperty[] = [
     type: "select",
     visible: true,
     system: true,
-    options: ["Consumer", "BA"],
+    options: ["Customer", "BA"],
   },
   {
     id: "p-gender",

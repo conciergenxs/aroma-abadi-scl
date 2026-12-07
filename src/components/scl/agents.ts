@@ -19,7 +19,7 @@ export const ARMA_PERSONAS: ArmaPersona[] = [
     id: "customer",
     label: "Customer Facing",
     description:
-      "Interacts directly with end consumers — greeting, answering product questions, and recommending products based on their needs.",
+      "Interacts directly with end customers — greeting, answering product questions, and recommending products based on their needs.",
     waNumber: "+62 811 9001 2233",
     waName: "Arma by Aroma Abadi",
     behavior:

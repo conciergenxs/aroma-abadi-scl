@@ -95,7 +95,7 @@ const tabs = ["All", "Unread", "Assigned", "Unassigned"] as const;
 
 const VIEWS: { id: InboxView; label: string; icon: typeof InboxIcon }[] = [
   { id: "all", label: "All Inbox", icon: InboxIcon },
-  { id: "my", label: "Consumer Inbox", icon: Users },
+  { id: "my", label: "Customer Inbox", icon: Users },
   { id: "ba", label: "BA Inbox", icon: MessageSquare },
 ];
 
@@ -324,7 +324,7 @@ function InboxPage() {
       // Single active primary filter — skip inbox-view check when filtering by label
       if (!labelFilter && activeFilter.kind === "view") {
         const v = activeFilter.value;
-        // "all" = show everything, "my" = consumer (non-BA), "ba" = BA inbox
+        // "all" = show everything, "my" = customer (non-BA), "ba" = BA inbox
         if (v === "my" && ct.labelIds.includes("lb-ba")) return false;
         if (v === "ba" && !ct.labelIds.includes("lb-ba")) return false;
       } else if (activeFilter.kind === "stage") {

@@ -1204,7 +1204,7 @@ export type Conversation = {
 };
 
 export const conversations: Conversation[] = [
-  // Consumer Inbox — transaksi & pembelian produk
+  // Customer Inbox — transaksi & pembelian produk
   {
     id: "t1",
     contactId: "c1",

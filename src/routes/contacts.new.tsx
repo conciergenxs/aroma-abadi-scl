@@ -242,7 +242,7 @@ function NewContactPage() {
                     </div>
                   </div>
                   <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-sky-600 text-white border border-sky-700">
-                    Consumer
+                    Customer
                   </span>
                 </button>
 
@@ -407,7 +407,7 @@ function NewContactPage() {
             </button>
             <h1 className="text-sm font-medium">Create Customer</h1>
             <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-sky-600 text-white border border-sky-700">
-              Consumer
+              Customer
             </span>
           </div>
           <div className="flex items-center gap-2">
