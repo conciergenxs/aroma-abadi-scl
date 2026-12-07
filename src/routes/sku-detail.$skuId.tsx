@@ -12,11 +12,7 @@ import {
 } from "@/components/scl/transactions-store";
 import { fmtDateEN as formatDate } from "@/lib/fmt";
 import { SclMultiSelect } from "@/components/scl/scl-multi-select";
-import {
-  addDaysIso,
-  DateRangePopover,
-  type RangePreset,
-} from "@/components/scl/date-range-popover";
+import { DateRangePopover, type RangePreset } from "@/components/scl/date-range-popover";
 import type { DateRange } from "@/components/scl/overview-metrics";
 import { Fragment, useMemo, useState } from "react";
 import {
@@ -51,17 +47,16 @@ function skuBounds(dates: string[]): DateRange {
   return { start: sorted[0], end: sorted[sorted.length - 1] };
 }
 
-/** All Time leads, then the two windows a product manager actually asks for. */
+/**
+ * The same single preset the Overview header offers, so the two controls
+ * read alike: By Today, and a custom range for everything else.
+ *
+ * "By Today" is the last day this SKU actually sold on, not the wall
+ * clock's today — the same rule Overview uses, so the preset always lands
+ * on real trading instead of an empty table.
+ */
 function skuPresets(bounds: DateRange): RangePreset[] {
-  const clamp = (iso: string) => (iso < bounds.start ? bounds.start : iso);
-  return [
-    { label: "All Time", range: bounds },
-    { label: "Last 7 Days", range: { start: clamp(addDaysIso(bounds.end, -6)), end: bounds.end } },
-    {
-      label: "Last 30 Days",
-      range: { start: clamp(addDaysIso(bounds.end, -29)), end: bounds.end },
-    },
-  ];
+  return [{ label: "By Today", range: { start: bounds.end, end: bounds.end } }];
 }
 
 function SkuDetailPage() {
@@ -99,12 +94,12 @@ function SkuDetailPage() {
     [allRelatedTx],
   );
   const presets = useMemo(() => skuPresets(bounds), [bounds]);
-  // Null until the reader picks: the page opens on the last 30 days, and
-  // that window is read off the bounds of the moment rather than frozen at
-  // mount, so it stays right if the store loads its rows a tick later.
+  // Null until the reader picks, so the opening window is read off the
+  // bounds of the moment rather than frozen at mount — it stays right if
+  // the store loads its rows a tick later.
   const [picked, setPicked] = useState<DateRange | null>(null);
-  const [selectedLabel, setSelectedLabel] = useState<string | null>("Last 30 Days");
-  const range = picked ?? presets[2].range;
+  const [selectedLabel, setSelectedLabel] = useState<string | null>("By Today");
+  const range = picked ?? presets[0].range;
 
   const applyRange = (next: DateRange, presetLabel: string | null) => {
     // An end behind its start empties the table with no explanation. The
