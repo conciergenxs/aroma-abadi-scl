@@ -211,6 +211,7 @@ export function DateRangePopover({
   range,
   bounds,
   presets,
+  labelWithYear = false,
   selectedLabel,
   onChange,
 }: {
@@ -218,6 +219,11 @@ export function DateRangePopover({
   /** Earliest and latest date the filter may reach. */
   bounds: DateRange;
   presets: RangePreset[];
+  /**
+   * Print the year on both ends, the way the Overview header does. A bare
+   * "28 Oct – 26 Nov" is ambiguous in a ledger that spans years.
+   */
+  labelWithYear?: boolean;
   /** Which preset the caller last applied — presets can clamp to identical
    * ranges, so matching by value alone would mislabel them. */
   selectedLabel: string | null;
@@ -235,7 +241,11 @@ export function DateRangePopover({
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
-  const label = selectedLabel ?? `${fmtShortDate(range.start)} – ${fmtShortDate(range.end)}`;
+  const label =
+    selectedLabel ??
+    (labelWithYear
+      ? fmtDateRange(range.start, range.end)
+      : `${fmtShortDate(range.start)} – ${fmtShortDate(range.end)}`);
 
   return (
     <div ref={ref} className="relative">
@@ -245,7 +255,9 @@ export function DateRangePopover({
         className="inline-flex items-center gap-1.5 h-9 rounded-md border border-border bg-card/60 px-3 text-[13px] text-muted-foreground hover:text-foreground hover:bg-card transition-colors duration-150"
       >
         <Calendar className="h-3.5 w-3.5 shrink-0" />
-        <span className="max-w-[160px] truncate">{label}</span>
+        <span className={`${labelWithYear ? "max-w-[210px]" : "max-w-[160px]"} truncate`}>
+          {label}
+        </span>
         <ChevronDown
           className={`h-3 w-3 shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
         />

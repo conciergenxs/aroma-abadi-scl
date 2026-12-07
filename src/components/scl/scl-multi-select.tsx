@@ -16,6 +16,8 @@ export function SclMultiSelect({
   options,
   onChange,
   allLabel,
+  allWhenEvery = false,
+  emptyLabel,
   pageSize = 8,
   searchable = false,
   searchPlaceholder = "Search…",
@@ -27,6 +29,20 @@ export function SclMultiSelect({
   onChange: (values: string[]) => void;
   /** Shown on the trigger while nothing is ticked. */
   allLabel: string;
+  /**
+   * Treat "every option ticked" as the same unnarrowed state as "none
+   * ticked", so the trigger reads allLabel either way.
+   *
+   * A filter that starts with every box ticked needs this: "6 selected" is
+   * a true count and a useless label, because it is every row there is.
+   */
+  allWhenEvery?: boolean;
+  /**
+   * What the trigger says when nothing is ticked, for callers where empty
+   * means empty rather than unfiltered. Defaults to allLabel, which is the
+   * older behaviour and what every existing caller relies on.
+   */
+  emptyLabel?: string;
   pageSize?: number;
   searchable?: boolean;
   searchPlaceholder?: string;
@@ -57,12 +73,18 @@ export function SclMultiSelect({
     onChange(values.includes(v) ? values.filter((x) => x !== v) : [...values, v]);
 
   const picked = options.filter((o) => values.includes(o.value));
+  const every = options.length > 0 && picked.length === options.length;
   const triggerLabel =
     picked.length === 0
-      ? allLabel
-      : picked.length === 1
-        ? picked[0].label
-        : `${picked.length} selected`;
+      ? (emptyLabel ?? allLabel)
+      : allWhenEvery && every
+        ? allLabel
+        : picked.length === 1
+          ? picked[0].label
+          : `${picked.length} selected`;
+  // Ticking every box narrows nothing, so the trigger should not look
+  // narrowed either.
+  const narrowed = picked.length > 0 && !(allWhenEvery && every);
 
   return (
     <div className="relative">
@@ -72,15 +94,15 @@ export function SclMultiSelect({
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
         className={`inline-flex min-h-9 max-w-[11rem] items-center justify-between gap-2 rounded-md border bg-card/60 px-3 py-1.5 text-[13px] hover:bg-card focus:outline-none focus:border-primary/40 focus:ring-1 focus:ring-primary/30 transition-colors ${
-          picked.length > 0 ? "border-primary/40 bg-primary/5" : "border-border"
+          narrowed ? "border-primary/40 bg-primary/5" : "border-border"
         }`}
       >
         <span className="flex items-center gap-2 text-left">
-          {picked.length === 1 && picked[0].dot ? (
+          {picked.length === 1 && !every && picked[0].dot ? (
             <span className={`h-2 w-2 rounded-full shrink-0 ${picked[0].dot}`} />
           ) : null}
           <span
-            className={`leading-snug ${picked.length ? "text-foreground" : "text-muted-foreground"}`}
+            className={`leading-snug ${narrowed ? "text-foreground" : "text-muted-foreground"}`}
           >
             {triggerLabel}
           </span>
@@ -190,7 +212,18 @@ export function SclMultiSelect({
             </button>
           </div>
 
-          {values.length > 0 && (
+          {/* With every box ticked by default, "Clear selection" alone is a
+              one-way door: it empties the list and leaves no way back but
+              six clicks. The row flips to Select All once anything is off. */}
+          {allWhenEvery && !every ? (
+            <button
+              type="button"
+              onClick={() => onChange(options.map((o) => o.value))}
+              className="press w-full border-t border-border px-3 py-2 text-left text-[12px] text-muted-foreground hover:bg-gray-50 hover:text-foreground transition-colors"
+            >
+              Select All
+            </button>
+          ) : values.length > 0 ? (
             <button
               type="button"
               onClick={() => onChange([])}
@@ -198,7 +231,7 @@ export function SclMultiSelect({
             >
               Clear selection
             </button>
-          )}
+          ) : null}
         </div>
       </FloatingMenu>
     </div>
