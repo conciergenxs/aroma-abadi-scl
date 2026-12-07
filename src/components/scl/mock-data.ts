@@ -1937,7 +1937,7 @@ const authoredBroadcasts: Broadcast[] = [
     id: "b5",
     name: "Beauty Club Tier Refresh",
     channel: "whatsapp",
-    audience: "Active Customers · 22,114",
+    audience: "Active Buyers · 22,114",
     reach: 22114,
     delivered: 0,
     read: 0,
