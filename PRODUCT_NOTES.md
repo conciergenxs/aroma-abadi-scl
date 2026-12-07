@@ -63,7 +63,7 @@ Kolom sesuai tabel Customer Contacts:
 | Nama | Text |
 | WA Number | Text (format +62) |
 | Gender | Select (Wanita / Pria / Lainnya) |
-| Contact Type | Auto-filled: "Consumer" (read-only) |
+| Contact Type | Auto-filled: "Customer" (read-only) |
 | Point Balance | Number (opsional, default 0) |
 | Brands | Multi-select — brand produk yang relevan untuk kontak ini |
 
@@ -76,7 +76,7 @@ Kolom sesuai tabel Customer Contacts:
 ### 2.1 Left Panel
 
 - Tambahkan kembali **daftar/list** di panel kiri Inbox seperti tampilan sebelumnya.
-  - Berisi navigation tambahan (stage, label, atau filter lainnya) di samping view All / Consumer / BA Inbox yang sudah ada.
+  - Berisi navigation tambahan (stage, label, atau filter lainnya) di samping view All / Customer / BA Inbox yang sudah ada.
 
 ---
 
