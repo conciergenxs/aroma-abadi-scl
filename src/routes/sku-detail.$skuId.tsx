@@ -11,6 +11,13 @@ import {
   useTransactionsStore,
 } from "@/components/scl/transactions-store";
 import { fmtDateEN as formatDate } from "@/lib/fmt";
+import { SclMultiSelect } from "@/components/scl/scl-multi-select";
+import {
+  addDaysIso,
+  DateRangePopover,
+  type RangePreset,
+} from "@/components/scl/date-range-popover";
+import type { DateRange } from "@/components/scl/overview-metrics";
 import { Fragment, useMemo, useState } from "react";
 import {
   Package,
@@ -29,14 +36,32 @@ export const Route = createFileRoute("/sku-detail/$skuId")({
   component: SkuDetailPage,
 });
 
-// Default date range: last 30 days
-function defaultFrom() {
-  const d = new Date();
-  d.setDate(d.getDate() - 29);
-  return d.toISOString().slice(0, 10);
+/**
+ * What the picker may reach: the first and last day this SKU actually sold
+ * on. Offering dates the SKU has no rows for only produces empty tables.
+ * A SKU that has never sold falls back to today, so the control still has
+ * a valid range to show.
+ */
+function skuBounds(dates: string[]): DateRange {
+  if (dates.length === 0) {
+    const today = new Date().toISOString().slice(0, 10);
+    return { start: today, end: today };
+  }
+  const sorted = [...dates].sort();
+  return { start: sorted[0], end: sorted[sorted.length - 1] };
 }
-function defaultTo() {
-  return new Date().toISOString().slice(0, 10);
+
+/** All Time leads, then the two windows a product manager actually asks for. */
+function skuPresets(bounds: DateRange): RangePreset[] {
+  const clamp = (iso: string) => (iso < bounds.start ? bounds.start : iso);
+  return [
+    { label: "All Time", range: bounds },
+    { label: "Last 7 Days", range: { start: clamp(addDaysIso(bounds.end, -6)), end: bounds.end } },
+    {
+      label: "Last 30 Days",
+      range: { start: clamp(addDaysIso(bounds.end, -29)), end: bounds.end },
+    },
+  ];
 }
 
 function SkuDetailPage() {
@@ -47,20 +72,12 @@ function SkuDetailPage() {
 
   // ── Filters ────────────────────────────────────────────────────────────
   const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState<"all" | TxStatus>("all");
-  const [dateFrom, setDateFrom] = useState(defaultFrom);
-  const [dateTo, setDateTo] = useState(defaultTo);
+  // Every status starts ticked. A row of tabs could only ever ask one
+  // question at a time — "show me the two that are still in transit" was
+  // not expressible — and it spent the width of the toolbar saying so.
+  const [statuses, setStatuses] = useState<TxStatus[]>(() => [...TX_JOURNEY]);
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 10;
-
-  // ── Date range ─────────────────────────────────────────────────────────
-  const dateRange = useMemo(() => {
-    if (!dateFrom && !dateTo) return null;
-    return {
-      from: dateFrom ? new Date(dateFrom + "T00:00:00") : new Date(0),
-      to: dateTo ? new Date(dateTo + "T23:59:59") : new Date(),
-    };
-  }, [dateFrom, dateTo]);
 
   // ── Find SKU ───────────────────────────────────────────────────────────
   const found = useMemo(() => {
@@ -76,15 +93,37 @@ function SkuDetailPage() {
     [transactions, skuId],
   );
 
+  // ── Date range ─────────────────────────────────────────────────────────
+  const bounds = useMemo(
+    () => skuBounds(allRelatedTx.map((t) => t.date.slice(0, 10))),
+    [allRelatedTx],
+  );
+  const presets = useMemo(() => skuPresets(bounds), [bounds]);
+  // Null until the reader picks: the page opens on the last 30 days, and
+  // that window is read off the bounds of the moment rather than frozen at
+  // mount, so it stays right if the store loads its rows a tick later.
+  const [picked, setPicked] = useState<DateRange | null>(null);
+  const [selectedLabel, setSelectedLabel] = useState<string | null>("Last 30 Days");
+  const range = picked ?? presets[2].range;
+
+  const applyRange = (next: DateRange, presetLabel: string | null) => {
+    // An end behind its start empties the table with no explanation. The
+    // date just set is the one that was meant, so the other end follows it.
+    const ordered = next.end < next.start ? { start: next.end, end: next.end } : next;
+    setPicked(ordered);
+    setSelectedLabel(presetLabel);
+    setPage(1);
+  };
+
   // ── Filtered tx ────────────────────────────────────────────────────────
   const filteredTx = useMemo(() => {
-    let list = allRelatedTx;
-    if (dateRange)
-      list = list.filter((t) => {
-        const d = new Date(t.date);
-        return d >= dateRange.from && d <= dateRange.to;
-      });
-    if (filterStatus !== "all") list = list.filter((t) => t.status === filterStatus);
+    // Compared as ISO day strings: building a Date per row per keystroke
+    // also drags the browser's timezone into a question about calendar days.
+    let list = allRelatedTx.filter((t) => {
+      const day = t.date.slice(0, 10);
+      return day >= range.start && day <= range.end;
+    });
+    list = list.filter((t) => statuses.includes(t.status));
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter(
@@ -95,7 +134,7 @@ function SkuDetailPage() {
       );
     }
     return list;
-  }, [allRelatedTx, dateRange, filterStatus, search]);
+  }, [allRelatedTx, range.start, range.end, statuses, search]);
 
   // ── Metrics from filtered data ─────────────────────────────────────────
   const metrics = useMemo(() => {
@@ -215,63 +254,34 @@ function SkuDetailPage() {
             />
           </div>
 
-          {/* Status filter */}
-          <div className="flex items-center gap-1">
-            {(["all", ...TX_JOURNEY] as ("all" | TxStatus)[]).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => {
-                  setFilterStatus(s);
-                  setPage(1);
-                }}
-                className={`px-3 h-9 rounded-md text-[11px] font-medium border transition-colors ${
-                  filterStatus === s
-                    ? "border-primary/40 bg-primary/15 text-foreground"
-                    : "border-border bg-card/40 text-muted-foreground hover:text-foreground hover:bg-card"
-                }`}
-              >
-                {s === "all" ? "All Status" : s}
-              </button>
-            ))}
-          </div>
+          {/* Status filter — a checklist, so more than one status can be
+              asked for at once. */}
+          <SclMultiSelect
+            values={statuses}
+            options={TX_JOURNEY.map((st) => ({ value: st, label: st }))}
+            onChange={(v) => {
+              setStatuses(v as TxStatus[]);
+              setPage(1);
+            }}
+            allLabel="All Status"
+            emptyLabel="No Status"
+            allWhenEvery
+            pageSize={6}
+            menuWidth={220}
+            ariaLabel="Filter by status"
+          />
 
-          {/* Date range picker */}
-          <div className="flex items-center gap-1.5 ml-auto">
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => {
-                setDateFrom(e.target.value);
-                setPage(1);
-              }}
-              className="h-9 rounded-md border border-border bg-card px-2.5 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 cursor-pointer scl-date-input"
+          {/* Date range — the same control the Overview header wears: one
+              button that states the window, a popover that changes it. */}
+          <div className="ml-auto">
+            <DateRangePopover
+              range={range}
+              bounds={bounds}
+              presets={presets}
+              selectedLabel={selectedLabel}
+              onChange={applyRange}
+              labelWithYear
             />
-            <span className="text-[11px] text-muted-foreground">–</span>
-            <input
-              type="date"
-              value={dateTo}
-              min={dateFrom}
-              onChange={(e) => {
-                setDateTo(e.target.value);
-                setPage(1);
-              }}
-              className="h-9 rounded-md border border-border bg-card px-2.5 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 cursor-pointer scl-date-input"
-            />
-            {(dateFrom || dateTo) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setDateFrom("");
-                  setDateTo("");
-                  setPage(1);
-                }}
-                className="tap h-7 w-7 grid place-items-center rounded border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors text-[10px]"
-                title="Clear date filter"
-              >
-                ✕
-              </button>
-            )}
           </div>
         </div>
 
