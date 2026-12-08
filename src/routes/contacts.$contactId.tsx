@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
 import { fmtDateEN, fmtDateTimeEN } from "@/lib/fmt";
 import { AppShell, labelChipClass, labelDotClass } from "@/components/scl/app-shell";
+import { isNewMember, memberAgeLabel } from "@/components/scl/contact-profile";
 import { ChannelIcon } from "@/components/scl/channel-badge";
 import {
   ChevronLeft,
@@ -25,6 +26,7 @@ import {
   Share2,
   Pencil,
   RefreshCw,
+  CalendarClock,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/scl/confirm-dialog";
@@ -1574,9 +1576,20 @@ function RightPanel({
                 >
                   <Copy className="h-3.5 w-3.5" />
                 </button>
-                {contact.joinedAt && (
-                  <span className="text-[10px] text-muted-foreground truncate">
-                    joined {fmtDateEN(contact.joinedAt)}
+              </div>
+            </FieldRow>
+          )}
+          {/* Counted from the first chat with ARMA, same reading as the
+              Contacts table so the two never disagree. */}
+          {memberAgeLabel(contact) && (
+            <FieldRow icon={<CalendarClock className="h-3.5 w-3.5" />} label="Member Age">
+              <div className="inline-flex items-center gap-1.5 px-2 py-1">
+                <span className="text-xs tabular-nums text-foreground/90">
+                  {memberAgeLabel(contact)}
+                </span>
+                {isNewMember(contact) && (
+                  <span className="inline-flex items-center rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium leading-none text-emerald-700">
+                    New Member
                   </span>
                 )}
               </div>
@@ -1817,8 +1830,8 @@ function FieldRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[80px_minmax(0,1fr)] items-center gap-2">
-      <div className="text-[11px] text-muted-foreground inline-flex items-center gap-1.5">
+    <div className="grid grid-cols-[92px_minmax(0,1fr)] items-center gap-2">
+      <div className="text-[11px] text-muted-foreground inline-flex items-center gap-1.5 whitespace-nowrap">
         {icon}
         {label}
       </div>

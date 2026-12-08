@@ -471,19 +471,25 @@ function OrdersSection({
                 );
               })}
             </div>
-            <select
-              value={trendBrand}
-              onChange={(e) => setTrendBrand(e.target.value)}
-              aria-label="Filter the trend by brand"
-              className="ml-auto h-8 rounded-md border border-border bg-card/60 px-2 text-[12px] text-foreground focus:outline-none"
-            >
-              <option value="all">All Brands</option>
-              {trendBrands.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </select>
+            {/* Same shape as the Tier filter in Loyalty: the native arrow sits
+                hard against the border, so it is replaced by a chevron inset
+                from the edge with the text padded clear of it. */}
+            <div className="relative ml-auto">
+              <select
+                value={trendBrand}
+                onChange={(e) => setTrendBrand(e.target.value)}
+                aria-label="Filter the trend by brand"
+                className="h-8 appearance-none rounded-md border border-border bg-card/60 pl-2.5 pr-7 text-[12px] text-foreground cursor-pointer hover:bg-card transition-colors focus:outline-none focus:ring-1 focus:ring-primary/40"
+              >
+                <option value="all">All Brands</option>
+                {trendBrands.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground" />
+            </div>
           </div>
           <div className="h-52" ref={trendRef}>
             {inView && (

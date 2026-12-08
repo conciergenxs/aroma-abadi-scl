@@ -285,11 +285,13 @@ export type AssignedCode = {
 };
 
 /** The slot inside a 1-to-1 code format that Broadcast fills with the
- * recipient's initials, so every customer gets their own code off one pattern. */
+ * recipient's initials, so every customer gets their own code off one pattern.
+ * It runs straight on from the base code with no separator: a promo code is
+ * letters and digits only. */
 export const CODE_INITIALS_TOKEN = "####";
 
 export function defaultCodeFormat(code: string): string {
-  return `${code}-${CODE_INITIALS_TOKEN}`;
+  return `${code}${CODE_INITIALS_TOKEN}`;
 }
 
 /** Turn a format into one person's code. Falls back to appending the initials
@@ -299,7 +301,7 @@ export function fillCodeFormat(format: string, name: string): string {
   const initials = initialsFor(name);
   const filled = format.includes(CODE_INITIALS_TOKEN)
     ? format.replace(CODE_INITIALS_TOKEN, initials)
-    : `${format}-${initials}`;
+    : `${format}${initials}`;
   return filled.toUpperCase();
 }
 
@@ -588,7 +590,7 @@ function seed(): PromoCode[] {
       // initials, minted from codeFormat above.
       assignedCodes: [
         {
-          code: `SISLEY150K-${initialsFor(t1005.customerName)}`,
+          code: `SISLEY150K${initialsFor(t1005.customerName)}`,
           contactId: t1005.customerId!,
           contactName: t1005.customerName,
           redeemed: true,
@@ -598,7 +600,7 @@ function seed(): PromoCode[] {
           sentAt: "2026-07-02T09:00:00Z",
         },
         {
-          code: `SISLEY150K-${initialsFor(t1010.customerName)}`,
+          code: `SISLEY150K${initialsFor(t1010.customerName)}`,
           contactId: t1010.customerId!,
           contactName: t1010.customerName,
           redeemed: true,
@@ -608,7 +610,7 @@ function seed(): PromoCode[] {
           sentAt: "2026-07-02T09:00:00Z",
         },
         {
-          code: `SISLEY150K-${initialsFor(t1004.customerName)}`,
+          code: `SISLEY150K${initialsFor(t1004.customerName)}`,
           contactId: t1004.customerId!,
           contactName: t1004.customerName,
           redeemed: false,
@@ -617,7 +619,7 @@ function seed(): PromoCode[] {
           sentAt: "2026-07-02T09:00:00Z",
         },
         {
-          code: `SISLEY150K-${initialsFor(t1011.customerName)}`,
+          code: `SISLEY150K${initialsFor(t1011.customerName)}`,
           contactId: t1011.customerId!,
           contactName: t1011.customerName,
           redeemed: false,
@@ -814,7 +816,7 @@ function seed(): PromoCode[] {
       // to, so the recipients list has to contain the two who redeemed.
       assignedCodes: [
         {
-          code: `WELCOME-${initialsFor(t1012.customerName)}`,
+          code: `WELCOME${initialsFor(t1012.customerName)}`,
           contactId: t1012.customerId!,
           contactName: t1012.customerName,
           redeemed: true,
@@ -824,7 +826,7 @@ function seed(): PromoCode[] {
           sentAt: "2026-07-16T09:00:00Z",
         },
         {
-          code: `WELCOME-${initialsFor(t1022.customerName)}`,
+          code: `WELCOME${initialsFor(t1022.customerName)}`,
           contactId: t1022.customerId!,
           contactName: t1022.customerName,
           redeemed: true,
@@ -834,7 +836,7 @@ function seed(): PromoCode[] {
           sentAt: "2026-07-16T09:00:00Z",
         },
         {
-          code: `WELCOME-${initialsFor(t1003.customerName)}`,
+          code: `WELCOME${initialsFor(t1003.customerName)}`,
           contactId: t1003.customerId!,
           contactName: t1003.customerName,
           redeemed: false,
@@ -843,7 +845,7 @@ function seed(): PromoCode[] {
           sentAt: "2026-07-16T09:00:00Z",
         },
         {
-          code: `WELCOME-${initialsFor(t1006.customerName)}`,
+          code: `WELCOME${initialsFor(t1006.customerName)}`,
           contactId: t1006.customerId!,
           contactName: t1006.customerName,
           redeemed: false,

@@ -8,6 +8,7 @@
  * the workspace already holds, so they are derived here instead of becoming
  * four more fields a person has to keep up to date by hand.
  */
+import { fmtThousands } from "@/lib/fmt";
 import type { Contact } from "./mock-data";
 import type { Transaction } from "./transactions-store";
 
@@ -129,7 +130,9 @@ export function isNewMember(contact: Contact, now: Date = new Date()): boolean {
  *
  * Shown as the join date followed by the running count: "03/07/2024 (887
  * days)". The date alone makes you do the arithmetic, and the count alone
- * loses when it started, so both are given and neither is guessed at.
+ * loses when it started, so both are given and neither is guessed at. Past a
+ * thousand the count is grouped — "3.333 days" — because an ungrouped
+ * four-digit run is read wrong at a glance.
  */
 export function memberAgeLabel(contact: Contact, now: Date = new Date()): string | null {
   const days = memberDays(contact, now);
@@ -137,7 +140,7 @@ export function memberAgeLabel(contact: Contact, now: Date = new Date()): string
   const d = new Date(contact.joinedAt);
   const dd = String(d.getDate()).padStart(2, "0");
   const mm = String(d.getMonth() + 1).padStart(2, "0");
-  return `${dd}/${mm}/${d.getFullYear()} (${days} ${days === 1 ? "day" : "days"})`;
+  return `${dd}/${mm}/${d.getFullYear()} (${fmtThousands(days)} ${days === 1 ? "day" : "days"})`;
 }
 
 /** The same tenure in whole months, for sorting and for segment rules. */

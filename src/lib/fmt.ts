@@ -18,6 +18,13 @@ const MONTHS_EN = [
   "Dec",
 ];
 
+/** 3.333 — Indonesian thousands separator, for counts that are not money. */
+export function fmtThousands(n: number) {
+  return Math.round(n)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
 /** Rp 2.450.000 */
 export function fmtIDR(n: number) {
   return (

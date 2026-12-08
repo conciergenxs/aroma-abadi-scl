@@ -25,8 +25,10 @@ function extractMMDD(datetimeLocal: string): string {
 }
 
 /**
- * Format: <3-letter name prefix><start MMDD>-<end MMDD>-<condition><reward>,
- * e.g. SUM0701-0731-ANYPCT — cut to whatever the POS allows this promo.
+ * Format: <3-letter name prefix><start MMDD><end MMDD><condition><reward>,
+ * e.g. SUM07010731ANY — cut to whatever the POS allows this promo. Letters
+ * and digits only: a separator is one of the characters the code cannot
+ * spend, and it is the first thing mistyped when a code is read aloud.
  *
  * At 6 characters that long form is cut to the name prefix and the first
  * digits of the start date, which is still a code a person can recognise.
@@ -38,7 +40,7 @@ export function generatePromoCodeSuggestion(form: PromoFormState): string {
   const start = extractMMDD(form.startDate);
   const end = extractMMDD(form.endDate);
   const ruleCode = `${CONDITION_CODE[form.rule.condition.kind]}${REWARD_CODE[form.rule.reward.kind]}`;
-  return `${namePrefix}${start}-${end}-${ruleCode}`.slice(0, promoCodeMaxLength(form.usageType));
+  return `${namePrefix}${start}${end}${ruleCode}`.slice(0, promoCodeMaxLength(form.usageType));
 }
 
 // Seeded customers, used purely to show what the pattern produces for a real
