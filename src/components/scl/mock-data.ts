@@ -131,6 +131,9 @@ const avatars = [
   "AW",
   "FN",
   "DK",
+  "SO",
+  "RP",
+  "GP",
 ];
 
 /**
@@ -805,6 +808,61 @@ export const contacts: Contact[] = [
     pointBalance: 0,
     joinedAt: "2025-08-20T09:00:00Z",
   },
+  /* The newest members. Member age counts from the first chat with ARMA, so
+   * these three are what the first week looks like: two still inside the
+   * seven-day New Member window — one of them on its last day — and one who
+   * has just come out of it. None of them has ordered yet. */
+  {
+    id: "c39",
+    name: "Salma Oktaviani",
+    phone: "+62 812 7788 1221",
+    channel: "whatsapp",
+    gender: "Female",
+    labelIds: ["lb-first-order"],
+    listIds: ["ls-tips"],
+    brandIds: ["brand-bm"],
+    lastInteraction: "2h ago",
+    status: "Active",
+    avatar: avatars[38],
+    ownerId: "arma",
+    pointBalance: 0,
+    joinedAt: "2026-12-06T09:00:00Z",
+    referralCode: "SAOK1226",
+  },
+  {
+    id: "c40",
+    name: "Reni Puspasari",
+    phone: "+62 813 6611 4455",
+    channel: "whatsapp",
+    gender: "Female",
+    labelIds: ["lb-first-order"],
+    listIds: ["ls-community", "ls-tips"],
+    brandIds: ["brand-rimmel"],
+    lastInteraction: "Yesterday",
+    status: "Active",
+    avatar: avatars[39],
+    ownerId: "arma",
+    pointBalance: 0,
+    joinedAt: "2026-12-01T09:00:00Z",
+    referralCode: "REPU1226",
+  },
+  {
+    id: "c41",
+    name: "Gilang Prasetyo",
+    phone: "+62 877 2200 9933",
+    channel: "whatsapp",
+    gender: "Male",
+    labelIds: ["lb-skincare"],
+    listIds: ["ls-launch"],
+    brandIds: ["brand-clinique"],
+    lastInteraction: "4d ago",
+    status: "Active",
+    avatar: avatars[40],
+    ownerId: "arma",
+    pointBalance: 0,
+    joinedAt: "2026-11-29T09:00:00Z",
+    referralCode: "GIPR1126",
+  },
 ];
 
 export type Message = {
@@ -816,6 +874,9 @@ export type Message = {
   // Who authored this outgoing ("me") message — Arma's autopilot or a
   // teammate after taking over. Irrelevant for incoming ("them") messages.
   sentBy?: "arma" | "human";
+  /** The teammate who wrote it, for a human-sent message. The dashboard
+   *  shows this name; the customer's WhatsApp still shows Arma. */
+  sentByName?: string;
 };
 
 export const threadsByContact: Record<string, Message[]> = {

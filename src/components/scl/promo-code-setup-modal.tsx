@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Megaphone, Wand2, X } from "lucide-react";
 import type { PromoCondition, PromoReward } from "./promo-store";
 import { CODE_INITIALS_TOKEN, defaultCodeFormat, fillCodeFormat } from "./promo-store";
-import { type PromoFormState, PROMO_CODE_MAX_LENGTH } from "./promo-form-fields";
+import { type PromoFormState, promoCodeMaxLength } from "./promo-form-fields";
 import { usePromoStore } from "./promo-store";
 
 const CONDITION_CODE: Record<PromoCondition["kind"], string> = {
@@ -24,13 +24,21 @@ function extractMMDD(datetimeLocal: string): string {
   return m ? `${m[1]}${m[2]}` : "0000";
 }
 
-/** Format: <3-letter name prefix><start MMDD>-<end MMDD>-<condition><reward>, e.g. SUM0701-0731-ANYPCT */
+/**
+ * Format: <3-letter name prefix><start MMDD>-<end MMDD>-<condition><reward>,
+ * e.g. SUM0701-0731-ANYPCT — cut to whatever the POS allows this promo.
+ *
+ * At 6 characters that long form is cut to the name prefix and the first
+ * digits of the start date, which is still a code a person can recognise.
+ * A 1-to-1 code is not read on its own anyway: the recipient's initials
+ * follow it.
+ */
 export function generatePromoCodeSuggestion(form: PromoFormState): string {
   const namePrefix = (form.name.replace(/[^a-zA-Z]/g, "").slice(0, 3) || "PRM").toUpperCase();
   const start = extractMMDD(form.startDate);
   const end = extractMMDD(form.endDate);
   const ruleCode = `${CONDITION_CODE[form.rule.condition.kind]}${REWARD_CODE[form.rule.reward.kind]}`;
-  return `${namePrefix}${start}-${end}-${ruleCode}`.slice(0, PROMO_CODE_MAX_LENGTH);
+  return `${namePrefix}${start}-${end}-${ruleCode}`.slice(0, promoCodeMaxLength(form.usageType));
 }
 
 // Seeded customers, used purely to show what the pattern produces for a real
@@ -48,11 +56,15 @@ export function PromoCodeSetupModal({
 }) {
   const { promos } = usePromoStore();
   const suggested = useMemo(() => generatePromoCodeSuggestion(form), [form]);
-  const [code, setCode] = useState(form.code.trim() || suggested);
   const isOneToOne = form.usageType === "one-to-one";
+  const maxLength = promoCodeMaxLength(form.usageType);
+  // A code carried over from a promo that was 1-to-Many can be longer than
+  // a 1-to-1 allows, so it is cut on the way in rather than shown over the
+  // limit with a negative count beside it.
+  const [code, setCode] = useState((form.code.trim() || suggested).slice(0, maxLength));
 
   const handleCodeChange = (val: string) => {
-    setCode(val.toUpperCase().slice(0, PROMO_CODE_MAX_LENGTH));
+    setCode(val.toUpperCase().slice(0, maxLength));
   };
 
   const taken = promos.find((p) => p.code.toUpperCase() === code.trim().toUpperCase());
@@ -98,12 +110,12 @@ export function PromoCodeSetupModal({
             </label>
             <span
               className={`text-[10px] tabular-nums transition-colors duration-200 ${
-                PROMO_CODE_MAX_LENGTH - code.length <= 3
+                maxLength - code.length <= 3
                   ? "text-amber-600 font-medium"
                   : "text-muted-foreground"
               }`}
             >
-              {PROMO_CODE_MAX_LENGTH - code.length} characters left
+              {maxLength - code.length} of {maxLength} characters left
             </span>
           </div>
           <div className="flex items-center gap-1.5">

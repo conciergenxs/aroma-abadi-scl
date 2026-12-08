@@ -165,7 +165,22 @@ const inputCls =
   "h-9 w-full rounded-md border border-border bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40";
 const labelCls = "block text-[11px] font-medium uppercase tracking-wide text-muted-foreground mb-1";
 export const PROMO_NAME_MAX_LENGTH = 40;
-export const PROMO_CODE_MAX_LENGTH = 20;
+
+/**
+ * How long a promo code may be, set by the POS rather than by us: it reads
+ * at most 14 characters, and anything longer is silently cut at the till.
+ *
+ * A 1-to-1 promo does not stop at the code typed here — each recipient gets
+ * that code plus their own unique suffix. So its base is held to 6, which
+ * leaves room for the separator and the initials inside the same 14.
+ */
+export const PROMO_CODE_MAX_LENGTH = 14;
+export const PROMO_CODE_MAX_LENGTH_UNIQUE = 6;
+
+/** The cap in force for a promo, which depends on how its codes are issued. */
+export function promoCodeMaxLength(usageType: PromoFormState["usageType"]): number {
+  return usageType === "one-to-one" ? PROMO_CODE_MAX_LENGTH_UNIQUE : PROMO_CODE_MAX_LENGTH;
+}
 
 export function PromoFormFields({
   form,

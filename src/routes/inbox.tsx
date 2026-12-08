@@ -8,6 +8,7 @@ import {
   type LifecycleStage,
 } from "@/components/scl/mock-data";
 import type { Contact, Channel } from "@/components/scl/mock-data";
+import { useCurrentUser } from "@/components/scl/session-store";
 type Conversation = (typeof conversations)[number];
 import {
   useLiveContacts,
@@ -249,9 +250,12 @@ function InboxPage() {
     unreadOverrides,
     draftByConvo,
     autopilotByConvo,
+    takenOverBy,
     replyTargets,
     sentByConvo,
   } = useInboxStore();
+  // Whoever is signed in is who a takeover is credited to.
+  const me = useCurrentUser();
   const [activeId, setActiveId] = useState(conversations[0].id);
   // Below sm there is only room for one pane, so the list and the conversation
   // take turns the way a phone mail app does.
@@ -274,7 +278,9 @@ function InboxPage() {
   const markUnread = (id: string) => inboxStore.setUnread(id, true);
 
   const isAutopilot = (id: string) => autopilotByConvo[id] !== false; // default = autopilot ON
-  const setAutopilot = (id: string, v: boolean) => inboxStore.setAutopilot(id, v);
+  const setAutopilot = (id: string, v: boolean) => inboxStore.setAutopilot(id, v, me.name);
+  /** Who the dashboard credits a reply on this conversation to. */
+  const holderOf = (id: string) => (isAutopilot(id) ? null : (takenOverBy[id] ?? me.name));
 
   // ============== MESSAGE ACTIONS (reply / copy / forward) ==============
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
@@ -455,7 +461,21 @@ function InboxPage() {
   }, [activeMatchId]);
   const highlightQuery = searchOpen ? searchQuery.trim() : "";
 
-  const senderName = (m: Message) => (m.from === "me" ? "You" : contact.name);
+  /**
+   * Who the dashboard says wrote a message.
+   *
+   * Every outgoing message used to read "You", which credited Arma's own
+   * automatic replies to whoever happened to be looking at the screen. An
+   * outgoing message is Arma's unless a person took the conversation over,
+   * and then it carries that person's name — the one recorded when they
+   * sent it, so a reply Sarah wrote still says Sarah after she hands back.
+   * None of this reaches the customer: on WhatsApp the account is Arma.
+   */
+  const senderName = (m: Message) => {
+    if (m.from !== "me") return contact.name;
+    if (m.sentBy !== "human") return "Arma";
+    return m.sentByName ?? holderOf(active.id) ?? me.name;
+  };
   const replyTarget = replyTargets[active.id];
   const startReply = (m: Message) => {
     inboxStore.setReplyTarget(active.id, {
@@ -481,6 +501,7 @@ function InboxPage() {
       // conversation over from Autopilot — see the isAutopilot(...) ternary
       // below — so every message sent through it is human-authored.
       sentBy: "human",
+      sentByName: me.name,
     };
     // One call: the message lands, the draft clears and the reply target drops.
     inboxStore.send(active.id, sent);
@@ -1036,6 +1057,7 @@ function InboxPage() {
                 </div>
                 <button
                   type="button"
+                  title={`Reply yourself. ${contact.name} still sees Arma.`}
                   onClick={() => setAutopilot(active.id, false)}
                   className="inline-flex items-center gap-1.5 rounded-md bg-primary text-primary-foreground px-3 h-8 text-xs font-semibold hover:bg-primary/90 transition shrink-0"
                 >
@@ -1044,6 +1066,21 @@ function InboxPage() {
               </div>
             ) : (
               <div className="rounded-xl border border-border bg-card/80 shadow-sm focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/20 transition">
+                {/* Who holds the conversation, and what the customer sees.
+                    The two differ on purpose: the dashboard names the person
+                    so a teammate reading later knows who answered, while
+                    WhatsApp still shows the Arma account the customer
+                    started talking to. Without saying so, a reply signed
+                    with a person's name reads like a leak. */}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border/50 px-4 py-2 text-[12px] text-muted-foreground">
+                  <span className="font-medium text-foreground">
+                    {holderOf(active.id) ?? me.name} has this conversation
+                  </span>
+                  <span aria-hidden className="text-muted-foreground/50">
+                    ·
+                  </span>
+                  <span>{contact.name} still sees Arma</span>
+                </div>
                 {replyTarget && (
                   <div className="flex items-start gap-2 mx-3 mt-3 rounded-md border-l-2 border-primary bg-primary/[0.08] pl-2.5 pr-2 py-2">
                     <CornerDownRight className="h-3.5 w-3.5 mt-0.5 text-primary shrink-0" />
@@ -1079,7 +1116,7 @@ function InboxPage() {
                       submitReply();
                     }
                   }}
-                  placeholder="Reply as Arma.."
+                  placeholder={`Reply as ${me.name}…`}
                   className="w-full bg-transparent resize-none px-4 pt-3.5 pb-2 text-[14px] leading-relaxed focus:outline-none placeholder:text-muted-foreground/60"
                 />
                 <div className="flex items-center justify-between px-2 py-1.5 border-t border-border/50">
@@ -2026,10 +2063,23 @@ function MessageRow({
         <div
           className={`mt-1.5 flex items-center gap-1 text-[10px] ${isMe ? "text-primary-foreground/70 justify-end" : "text-muted-foreground/70"}`}
         >
+          {/* Who actually sent this. Arma's own replies are badged as Arma; once
+              an admin takes the conversation over, their name rides along so the
+              workspace can see who answered — the customer's WhatsApp still
+              shows Arma either way. */}
           {isMe && m.sentBy === "arma" && (
             <span title="Sent by Arma" className="flex items-center gap-0.5 mr-auto">
               <Bot className="h-3 w-3" />
               Arma
+            </span>
+          )}
+          {isMe && m.sentBy === "human" && (
+            <span
+              title={`Sent by ${senderName}, shown to the customer as Arma`}
+              className="flex items-center gap-0.5 mr-auto max-w-[9rem] truncate"
+            >
+              <User2 className="h-3 w-3 shrink-0" />
+              <span className="truncate">{senderName}</span>
             </span>
           )}
           <span>{m.time}</span>

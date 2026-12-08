@@ -17,12 +17,12 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — Aroma Abadi" },
+      { title: "Log In — Aroma Abadi" },
       {
         name: "description",
-        content: "Sign in to the Aroma Abadi workspace to manage customer WhatsApp conversations.",
+        content: "Log in to the Aroma Abadi workspace to manage customer WhatsApp conversations.",
       },
-      { property: "og:title", content: "Sign in — Aroma Abadi" },
+      { property: "og:title", content: "Log In — Aroma Abadi" },
       { property: "og:description", content: "Access your Aroma Abadi workspace." },
     ],
   }),
@@ -205,7 +205,7 @@ function AuthPage() {
               <>
                 <h2 className="text-2xl font-semibold tracking-tight">Welcome back</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Sign in to continue managing your customer conversations.
+                  Log in to continue managing your customer conversations.
                 </p>
               </>
             )}
@@ -219,11 +219,11 @@ function AuthPage() {
                   }}
                   className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition mb-4"
                 >
-                  <ArrowLeft className="h-3 w-3" /> Back to Sign In
+                  <ArrowLeft className="h-3 w-3" /> Back to Log In
                 </button>
                 <h2 className="text-2xl font-semibold tracking-tight">Beauty Advisor Login</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Sign in with your WhatsApp number and password.
+                  Log in with your WhatsApp number and password.
                 </p>
               </>
             )}
@@ -237,7 +237,7 @@ function AuthPage() {
                   }}
                   className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition mb-4"
                 >
-                  <ArrowLeft className="h-3 w-3" /> Back to Sign In
+                  <ArrowLeft className="h-3 w-3" /> Back to Log In
                 </button>
                 <h2 className="text-2xl font-semibold tracking-tight">Reset your password</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -327,7 +327,7 @@ function AuthPage() {
                 className="w-full rounded-md bg-primary px-4 py-2.5 text-[14px] font-medium text-primary-foreground hover:bg-primary/90 transition disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                {loading ? "Signing in…" : "Sign In"}
+                {loading ? "Logging in…" : "Log In"}
               </button>
             </form>
           )}
@@ -496,7 +496,7 @@ function AuthPage() {
                 className="w-full rounded-md bg-primary px-4 py-2.5 text-[14px] font-medium text-primary-foreground hover:bg-primary/90 transition disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                {mode === "signin" && (loading ? "Signing in…" : "Sign In")}
+                {mode === "signin" && (loading ? "Logging in…" : "Log In")}
                 {mode === "forgot" && (loading ? "Sending code…" : "Send OTP")}
               </button>
             </form>

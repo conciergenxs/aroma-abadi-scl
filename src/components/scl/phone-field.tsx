@@ -1,14 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
-
 /**
- * A WhatsApp number, entered as a country and a local number.
+ * A WhatsApp number, held as a dial code and a local number.
  *
  * Typed into one free field, "+62 811 5500 0001" and "0811 5500 0001" and
  * "811 5500 0001" are the same account written three ways, and only one of
- * them matched. Splitting the dial code out of the field settles the country
- * before anyone types a digit, and the local part can then be normalised
- * against it.
+ * them matched. Keeping the dial code out of the box settles that before
+ * anyone types a digit, and the local part can then be normalised.
  *
  * The caller still holds a single string. This component owns the split so
  * no form has to carry two pieces of state and remember to join them.
@@ -118,6 +114,19 @@ export function joinPhone(country: DialCountry, local: string): string {
   return local ? `${country.dial} ${local}` : "";
 }
 
+/**
+ * A WhatsApp number, Indonesian only.
+ *
+ * The country used to be a picker over 46 dial codes. Aroma Abadi sells in
+ * Indonesia and its member records are all +62, so the UAT call on
+ * 07/12/2026 closed the list: the prefix is now a fixed marker, not a
+ * choice. It stays visible because the reader still needs to see which
+ * country the number is being read as, and because a bare local number
+ * beside nothing looks like a field waiting for a country.
+ *
+ * The leading zero is still dropped as it is typed: 0811 and 811 are the
+ * same number, and only one of them joins correctly onto +62.
+ */
 export function PhoneField({
   value,
   onChange,
@@ -134,162 +143,40 @@ export function PhoneField({
   autoComplete?: string;
   disabled?: boolean;
 }) {
-  const parsed = splitPhone(value);
-  // The country is held here, not derived on every render: an empty field
-  // has no dial code to read back, and a chosen country must survive the
-  // number being cleared.
-  const [country, setCountry] = useState<DialCountry>(parsed.country);
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const activeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) {
-      setQuery("");
-      return;
-    }
-    searchRef.current?.focus();
-    // Open on the country that is set, not on the top of the alphabet.
-    // Scrolling the container directly rather than calling scrollIntoView:
-    // that walks every scrollable ancestor, and this list sits inside a
-    // page that scrolls, so opening the picker would have dragged the form
-    // out from under the person using it.
-    const list = listRef.current;
-    const row = activeRef.current;
-    if (!list || !row) return;
-    list.scrollTop = Math.max(0, row.offsetTop - (list.clientHeight - row.offsetHeight) / 2);
-  }, [open]);
-
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return DIAL_COUNTRIES;
-    const bare = q.replace(/^\+/, "");
-    return DIAL_COUNTRIES.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.iso.toLowerCase().includes(q) ||
-        c.dial.replace("+", "").startsWith(bare),
-    );
-  }, [query]);
-
-  const pick = (next: DialCountry) => {
-    setCountry(next);
-    setOpen(false);
-    onChange(joinPhone(next, parsed.local));
-  };
+  const local = splitPhone(value).local;
+  const country = DEFAULT_DIAL_COUNTRY;
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div className="relative">
       {/* One bordered shell around both halves, so a country and a number
-          read as one answer rather than two fields that happen to touch.
-          The ring is on the shell for the same reason. */}
+          read as one answer rather than two fields that happen to touch. */}
       <div
         className={`flex items-stretch rounded-md border border-border bg-card/60 transition focus-within:border-foreground/40 ${
           disabled ? "opacity-60" : ""
         }`}
       >
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => setOpen((o) => !o)}
-          aria-label={`Country code, currently ${country.name} ${country.dial}`}
-          aria-expanded={open}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-l-md border-r border-border px-3 text-sm text-foreground hover:bg-card active:scale-[0.98] transition-[background-color,transform] duration-150 cursor-pointer disabled:cursor-not-allowed"
+        <span
+          aria-hidden
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-l-md border-r border-border bg-muted/40 px-3 text-sm text-muted-foreground"
         >
-          <span aria-hidden className="text-base leading-none">
-            {country.flag}
-          </span>
+          <span className="text-base leading-none">{country.flag}</span>
           <span className="tabular-nums">{country.dial}</span>
-          <ChevronDown
-            className={`h-3.5 w-3.5 text-muted-foreground transition-transform duration-150 ${
-              open ? "rotate-180" : ""
-            }`}
-          />
-        </button>
+        </span>
         <input
           id={id}
           type="tel"
           inputMode="tel"
           disabled={disabled}
-          value={parsed.local}
+          value={local}
           onChange={(e) => onChange(joinPhone(country, formatLocal(e.target.value)))}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          /* The dial code is decoration beside the box, not a value the
+             screen reader can infer, so the field says it itself. */
+          aria-label={`WhatsApp number, Indonesia ${country.dial}`}
           className="w-full min-w-0 rounded-r-md bg-transparent px-3 py-2.5 text-sm placeholder:text-muted-foreground/60 focus:outline-none"
         />
       </div>
-
-      {open && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-xl border border-border bg-popover shadow-xl animate-scale-in origin-top">
-          <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-            <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            <input
-              ref={searchRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  // Closes the country list and nothing else. Without this
-                  // the key carries on up to whatever is listening above —
-                  // inside the invite modal that was the modal itself, so
-                  // dismissing the list threw away the invitation with it.
-                  e.stopPropagation();
-                  setOpen(false);
-                  return;
-                }
-                if (e.key === "Enter" && matches[0]) {
-                  e.preventDefault();
-                  pick(matches[0]);
-                }
-              }}
-              placeholder="Search country or code"
-              aria-label="Search country or code"
-              className="w-full bg-transparent text-[13px] placeholder:text-muted-foreground/60 focus:outline-none"
-            />
-          </div>
-          <div ref={listRef} className="max-h-60 overflow-y-auto py-1">
-            {matches.map((c) => {
-              const active = c.iso === country.iso;
-              return (
-                <button
-                  key={c.iso}
-                  ref={active ? activeRef : undefined}
-                  type="button"
-                  onClick={() => pick(c)}
-                  className={`flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-[13px] transition-colors duration-150 cursor-pointer ${
-                    active ? "bg-primary/10 text-foreground" : "hover:bg-muted"
-                  }`}
-                >
-                  <span aria-hidden className="text-base leading-none">
-                    {c.flag}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                  <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">
-                    {c.dial}
-                  </span>
-                </button>
-              );
-            })}
-            {matches.length === 0 && (
-              <p className="px-3 py-4 text-center text-[12px] text-muted-foreground">
-                No country matches “{query}”.
-              </p>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

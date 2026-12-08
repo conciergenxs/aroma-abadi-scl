@@ -1,0 +1,151 @@
+/**
+ * Facts about a contact that are read off other records rather than typed
+ * into the contact.
+ *
+ * The 07/12/2026 UAT asked for four of them on the contact profile: the
+ * boutique the customer belongs to, the city and province their orders ship
+ * to, and how long they have been a member. Three are derivable from data
+ * the workspace already holds, so they are derived here instead of becoming
+ * four more fields a person has to keep up to date by hand.
+ */
+import type { Contact } from "./mock-data";
+import type { Transaction } from "./transactions-store";
+
+/**
+ * The counters Aroma Abadi sells from.
+ *
+ * Mas El owns the real list and it had not landed when this was built, so
+ * these are the department-store counters the brand actually trades in,
+ * named the way staff name them. Replacing them is a one-line edit: nothing
+ * else in the app spells a store out.
+ */
+export const STORES = [
+  "Plaza Indonesia",
+  "Grand Indonesia",
+  "Pacific Place",
+  "Senayan City",
+  "Central Park",
+  "Pondok Indah Mall",
+  "Kota Kasablanka",
+  "Paris Van Java",
+  "Tunjungan Plaza",
+  "Summarecon Serpong",
+] as const;
+
+export type StoreName = (typeof STORES)[number];
+
+/**
+ * Which province a delivery city sits in.
+ *
+ * Province is not recorded on an order — only the city is — so it is read
+ * from the city rather than stored twice and allowed to disagree with
+ * itself. A city nobody has mapped yet returns null and shows as unknown,
+ * which is honest; guessing a province would put a wrong one on a profile.
+ */
+const CITY_PROVINCE: Record<string, string> = {
+  Jakarta: "DKI Jakarta",
+  "Jakarta Pusat": "DKI Jakarta",
+  "Jakarta Selatan": "DKI Jakarta",
+  "Jakarta Barat": "DKI Jakarta",
+  "Jakarta Timur": "DKI Jakarta",
+  "Jakarta Utara": "DKI Jakarta",
+  Bandung: "Jawa Barat",
+  Bekasi: "Jawa Barat",
+  Depok: "Jawa Barat",
+  Bogor: "Jawa Barat",
+  Tangerang: "Banten",
+  "Tangerang Selatan": "Banten",
+  Serpong: "Banten",
+  Surabaya: "Jawa Timur",
+  Malang: "Jawa Timur",
+  Semarang: "Jawa Tengah",
+  Yogyakarta: "DI Yogyakarta",
+  Denpasar: "Bali",
+  Medan: "Sumatera Utara",
+  Makassar: "Sulawesi Selatan",
+};
+
+export function provinceOf(city: string | null): string | null {
+  if (!city) return null;
+  return CITY_PROVINCE[city] ?? null;
+}
+
+/** Every city the workspace can currently name a province for. */
+export const KNOWN_CITIES = Object.keys(CITY_PROVINCE);
+
+/**
+ * A stable number from a string, so a contact keeps the same boutique
+ * between renders and between reloads. Not security, just repeatability.
+ */
+function hash(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
+/**
+ * The boutique a contact belongs to.
+ *
+ * Orders carry a delivery city but no store, so until the POS sends one
+ * this is assigned from the contact's own id: the same customer always
+ * lands on the same counter, which is what makes the filter behave like a
+ * filter rather than a shuffle.
+ */
+export function storeOf(contact: Contact): StoreName {
+  return STORES[hash(contact.id) % STORES.length];
+}
+
+/** Where this contact's orders go, taken from their most recent one. */
+export function cityOf(contact: Contact, transactions: Transaction[]): string | null {
+  let latest: Transaction | null = null;
+  for (const t of transactions) {
+    if (t.customerId !== contact.id) continue;
+    if (!latest || t.date > latest.date) latest = t;
+  }
+  return latest?.city ?? null;
+}
+
+/** A member is new for their first week, counted from the first chat. */
+export const NEW_MEMBER_DAYS = 7;
+
+/** Whole days since the contact first chatted with ARMA. */
+export function memberDays(contact: Contact, now: Date = new Date()): number | null {
+  if (!contact.joinedAt) return null;
+  const start = new Date(contact.joinedAt);
+  if (Number.isNaN(start.getTime())) return null;
+  const days = Math.floor((now.getTime() - start.getTime()) / 86_400_000);
+  return days < 0 ? null : days;
+}
+
+export function isNewMember(contact: Contact, now: Date = new Date()): boolean {
+  const d = memberDays(contact, now);
+  return d !== null && d <= NEW_MEMBER_DAYS;
+}
+
+/**
+ * How long someone has been a member, counted from their first chat with
+ * ARMA — the moment the workspace first knew them, which for a WhatsApp
+ * business is the same moment they became a customer.
+ *
+ * Shown as the join date followed by the running count: "03/07/2024 (887
+ * days)". The date alone makes you do the arithmetic, and the count alone
+ * loses when it started, so both are given and neither is guessed at.
+ */
+export function memberAgeLabel(contact: Contact, now: Date = new Date()): string | null {
+  const days = memberDays(contact, now);
+  if (days === null || !contact.joinedAt) return null;
+  const d = new Date(contact.joinedAt);
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  return `${dd}/${mm}/${d.getFullYear()} (${days} ${days === 1 ? "day" : "days"})`;
+}
+
+/** The same tenure in whole months, for sorting and for segment rules. */
+export function memberAgeMonths(contact: Contact, now: Date = new Date()): number | null {
+  if (!contact.joinedAt) return null;
+  const start = new Date(contact.joinedAt);
+  if (Number.isNaN(start.getTime()) || start > now) return null;
+  let months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+  if (now.getDate() < start.getDate()) months -= 1;
+  return Math.max(0, months);
+}

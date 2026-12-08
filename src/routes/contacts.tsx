@@ -33,6 +33,13 @@ import {
 import { useBaStore, type BA } from "@/components/scl/ba-store";
 import { useSkuStore } from "@/components/scl/sku-store";
 import { useTransactionsStore } from "@/components/scl/transactions-store";
+import {
+  cityOf,
+  isNewMember,
+  memberAgeLabel,
+  provinceOf,
+  storeOf,
+} from "@/components/scl/contact-profile";
 import { toast } from "sonner";
 import {
   Search,
@@ -929,6 +936,13 @@ function ContactsTable({
   const showGender = (isAllOrBrand || isMineView) && isVisible("gender");
   const showPointBalance = isMineView && isVisible("point_balance");
   const showLastTransaction = isMineView && isVisible("last_transaction");
+  // The four profile columns the 07/12/2026 UAT asked for. Customers only:
+  // a BA has no boutique of their own, no delivery address and no tenure
+  // as a member.
+  const showStore = isMineView && isVisible("store");
+  const showCity = isMineView && isVisible("city");
+  const showProvince = isMineView && isVisible("province");
+  const showMemberAge = isMineView && isVisible("member_age");
   const showBaBrand = isBaView && isVisible("brand");
   const showBaGender = isBaView && isVisible("gender");
   const showBaPosition = isBaView && isVisible("position");
@@ -952,6 +966,10 @@ function ContactsTable({
     { key: "type", width: "150px" },
     ...(showPointBalance ? [{ key: "point_balance", width: "150px" }] : []),
     ...(showLastTransaction ? [{ key: "last_transaction", width: "220px" }] : []),
+    ...(showStore ? [{ key: "store", width: "170px" }] : []),
+    ...(showCity ? [{ key: "city", width: "130px" }] : []),
+    ...(showProvince ? [{ key: "province", width: "150px" }] : []),
+    ...(showMemberAge ? [{ key: "member_age", width: "210px" }] : []),
     ...(showBaBrand ? [{ key: "ba_brand", width: "220px" }] : []),
     ...(showBaGender ? [{ key: "ba_gender", width: "120px" }] : []),
     ...(showBaPosition ? [{ key: "position", width: "170px" }] : []),
@@ -994,6 +1012,10 @@ function ContactsTable({
             <th className={thCls}>Contact Type</th>
             {showPointBalance && <th className={thCls}>Point Balance</th>}
             {showLastTransaction && <th className={thCls}>Last Transaction</th>}
+            {showStore && <th className={thCls}>Store</th>}
+            {showCity && <th className={thCls}>City</th>}
+            {showProvince && <th className={thCls}>Province</th>}
+            {showMemberAge && <th className={thCls}>Member Age</th>}
             {showBaBrand && <th className={thCls}>Brand</th>}
             {showBaGender && <th className={thCls}>Gender</th>}
             {showBaPosition && <th className={thCls}>Position</th>}
@@ -1058,6 +1080,41 @@ function ContactsTable({
                       </td>
                     );
                   })()}
+                {showStore && <td className={tdCls}>{storeOf(c)}</td>}
+                {(showCity || showProvince) &&
+                  (() => {
+                    const city = cityOf(c, transactions);
+                    return (
+                      <>
+                        {showCity && (
+                          <td className={tdCls}>
+                            {city ?? <span className="text-muted-foreground">—</span>}
+                          </td>
+                        )}
+                        {showProvince && (
+                          <td className={tdCls}>
+                            {provinceOf(city) ?? <span className="text-muted-foreground">—</span>}
+                          </td>
+                        )}
+                      </>
+                    );
+                  })()}
+                {showMemberAge && (
+                  <td className={tdCls}>
+                    {memberAgeLabel(c) ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="tabular-nums">{memberAgeLabel(c)}</span>
+                        {isNewMember(c) && (
+                          <span className="inline-flex items-center rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium leading-none text-emerald-700">
+                            New Member
+                          </span>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </td>
+                )}
                 {showBaBrand && (
                   <td className={tdCls}>
                     {ba?.brandIds?.length ? (

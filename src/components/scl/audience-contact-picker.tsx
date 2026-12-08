@@ -2,8 +2,17 @@ import { useMemo, useState } from "react";
 import { ChevronDown, Search, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SclSelect, type SclSelectOption } from "./scl-select";
+import { STORES, storeOf } from "./contact-profile";
 import type { Contact } from "./mock-data";
 import { countsAsRevenue, formatIDR, type Transaction } from "./transactions-store";
+
+/**
+ * Every threshold picker ends in Custom, so a brief nobody anticipated
+ * ("everyone above 3.2 million") does not need a code change to answer.
+ * Choosing it reveals a number field; the brackets above it stay because
+ * they are the questions people actually ask most days.
+ */
+const CUSTOM = "custom";
 
 const TOTAL_SPEND_OPTIONS: SclSelectOption[] = [
   { value: "0", label: "Any" },
@@ -11,6 +20,7 @@ const TOTAL_SPEND_OPTIONS: SclSelectOption[] = [
   { value: "1000000", label: "Above Rp 1M" },
   { value: "2500000", label: "Above Rp 2.5M" },
   { value: "5000000", label: "Above Rp 5M" },
+  { value: CUSTOM, label: "Custom…" },
 ];
 
 const MONTHLY_SPEND_OPTIONS: SclSelectOption[] = [
@@ -18,6 +28,7 @@ const MONTHLY_SPEND_OPTIONS: SclSelectOption[] = [
   { value: "200000", label: "Above Rp 200K/mo" },
   { value: "500000", label: "Above Rp 500K/mo" },
   { value: "1000000", label: "Above Rp 1M/mo" },
+  { value: CUSTOM, label: "Custom…" },
 ];
 
 const FREQUENCY_OPTIONS: SclSelectOption[] = [
@@ -25,6 +36,7 @@ const FREQUENCY_OPTIONS: SclSelectOption[] = [
   { value: "1", label: "At least 1x/month" },
   { value: "2", label: "At least 2x/month" },
   { value: "4", label: "At least 4x/month" },
+  { value: CUSTOM, label: "Custom…" },
 ];
 
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50];
@@ -196,6 +208,11 @@ export function AudienceContactPicker({
   const [minMonthlySpend, setMinMonthlySpend] = useState("0");
   const [brandFilter, setBrandFilter] = useState("all");
   const [minFrequency, setMinFrequency] = useState("0");
+  // The typed value behind a Custom choice, one per picker.
+  const [customTotalSpend, setCustomTotalSpend] = useState("");
+  const [customMonthlySpend, setCustomMonthlySpend] = useState("");
+  const [customFrequency, setCustomFrequency] = useState("");
+  const [storeFilter, setStoreFilter] = useState("all");
   const [browsePage, setBrowsePage] = useState(1);
   const [browsePageSize, setBrowsePageSize] = useState(PAGE_SIZE_OPTIONS[0]);
   const [stagedPage, setStagedPage] = useState(1);
@@ -212,22 +229,40 @@ export function AudienceContactPicker({
     return map;
   }, [nonBa, transactions]);
 
+  // A Custom picker with nothing typed yet filters nothing, so the list
+  // does not empty itself the moment Custom is chosen.
+  const threshold = (choice: string, typed: string) =>
+    choice === CUSTOM ? Number(typed) || 0 : Number(choice);
+
   const eligible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const minSpendN = Number(minTotalSpend);
-    const minMonthlyN = Number(minMonthlySpend);
-    const minFreqN = Number(minFrequency);
+    const minSpendN = threshold(minTotalSpend, customTotalSpend);
+    const minMonthlyN = threshold(minMonthlySpend, customMonthlySpend);
+    const minFreqN = threshold(minFrequency, customFrequency);
     return nonBa.filter((c) => {
       const stats = statsById.get(c.id) ?? EMPTY_STATS;
       if (stats.totalSpend < minSpendN) return false;
       if (stats.avgMonthlySpend < minMonthlyN) return false;
       if (stats.frequencyPerMonth < minFreqN) return false;
       if (brandFilter !== "all" && !stats.brands.has(brandFilter)) return false;
+      if (storeFilter !== "all" && storeOf(c) !== storeFilter) return false;
       if (q && !c.name.toLowerCase().includes(q) && !c.phone.toLowerCase().includes(q))
         return false;
       return true;
     });
-  }, [nonBa, statsById, search, minTotalSpend, minMonthlySpend, minFrequency, brandFilter]);
+  }, [
+    nonBa,
+    statsById,
+    search,
+    minTotalSpend,
+    customTotalSpend,
+    minMonthlySpend,
+    customMonthlySpend,
+    minFrequency,
+    customFrequency,
+    brandFilter,
+    storeFilter,
+  ]);
 
   // Clamp both pages: removing the last contact on a page, or a search that
   // narrows the list, must not strand the view on an empty page.
@@ -267,6 +302,10 @@ export function AudienceContactPicker({
     { value: "all", label: "Any Brand" },
     ...brands.map((b) => ({ value: b, label: b })),
   ];
+  const storeOptions: SclSelectOption[] = [
+    { value: "all", label: "Any Store" },
+    ...STORES.map((b) => ({ value: b, label: b })),
+  ];
 
   return (
     <div className="space-y-4">
@@ -283,6 +322,21 @@ export function AudienceContactPicker({
             }}
             options={TOTAL_SPEND_OPTIONS}
           />
+          {minTotalSpend === CUSTOM && (
+            <input
+              type="number"
+              min={0}
+              inputMode="numeric"
+              value={customTotalSpend}
+              onChange={(e) => {
+                setCustomTotalSpend(e.target.value);
+                setBrowsePage(1);
+              }}
+              placeholder="Minimum rupiah, e.g. 3200000"
+              aria-label="Custom minimum total spend in rupiah"
+              className="mt-1.5 h-9 w-full rounded-md border border-border bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
+            />
+          )}
         </div>
         <div>
           <label className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground mb-1">
@@ -296,6 +350,21 @@ export function AudienceContactPicker({
             }}
             options={MONTHLY_SPEND_OPTIONS}
           />
+          {minMonthlySpend === CUSTOM && (
+            <input
+              type="number"
+              min={0}
+              inputMode="numeric"
+              value={customMonthlySpend}
+              onChange={(e) => {
+                setCustomMonthlySpend(e.target.value);
+                setBrowsePage(1);
+              }}
+              placeholder="Minimum rupiah per month"
+              aria-label="Custom minimum average monthly spend in rupiah"
+              className="mt-1.5 h-9 w-full rounded-md border border-border bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
+            />
+          )}
         </div>
         <div>
           <label className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground mb-1">
@@ -322,6 +391,35 @@ export function AudienceContactPicker({
               setBrowsePage(1);
             }}
             options={FREQUENCY_OPTIONS}
+          />
+          {minFrequency === CUSTOM && (
+            <input
+              type="number"
+              min={0}
+              inputMode="numeric"
+              value={customFrequency}
+              onChange={(e) => {
+                setCustomFrequency(e.target.value);
+                setBrowsePage(1);
+              }}
+              placeholder="Minimum orders per month"
+              aria-label="Custom minimum orders per month"
+              className="mt-1.5 h-9 w-full rounded-md border border-border bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
+            />
+          )}
+        </div>
+        <div>
+          <label className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground mb-1">
+            Store
+          </label>
+          <SclSelect
+            value={storeFilter}
+            onChange={(v) => {
+              setStoreFilter(v);
+              setBrowsePage(1);
+            }}
+            options={storeOptions}
+            searchable
           />
         </div>
       </div>

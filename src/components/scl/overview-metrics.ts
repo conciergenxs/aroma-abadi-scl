@@ -390,12 +390,33 @@ export type OrdersAndSales = {
   /** How the trend is bucketed — the span decides, so a year of data never
    *  arrives as 365 ticks. */
   trendGranularity: TrendGranularity;
-  salesTrend: { bucket: string; sales: number }[];
+  salesTrend: TrendPoint[];
+};
+
+/**
+ * The four readings the trend can be drawn as. They share one set of
+ * buckets so switching between them never moves the x axis — the question
+ * changes, the period does not.
+ */
+export type TrendMeasure = "value" | "orders" | "buyers" | "pcs";
+
+export type TrendPoint = {
+  bucket: string;
+  /** Rupiah. With a brand picked this is that brand's lines only, not the
+   *  whole order it happened to arrive in. */
+  value: number;
+  orders: number;
+  /** Distinct customers, so one person buying four times is one buyer. */
+  buyers: number;
+  /** Units. */
+  pcs: number;
 };
 
 export function computeOrdersAndSales(
   transactions: Transaction[],
   range?: DateRange,
+  /** A brand name to read the trend through, or undefined for all brands. */
+  brand?: string,
 ): OrdersAndSales {
   const scoped = range ? transactions.filter((t) => inRange(t.date, range)) : transactions;
   // Without an explicit range the span is whatever the data covers, so the
@@ -412,22 +433,58 @@ export function computeOrdersAndSales(
   const qtyByBrandMap = new Map<string, number>();
   const skuMap = new Map<string, RankedProduct>();
   const salesByBucket = new Map<string, number>();
+  const ordersByBucket = new Map<string, number>();
+  const pcsByBucket = new Map<string, number>();
+  // A Set per bucket, because a buyer is a person and not a receipt: the
+  // same customer ordering three times in a week is one buyer that week.
+  const buyersByBucket = new Map<string, Set<string>>();
   let totalQty = 0;
+
+  const wantsBrand = brand !== undefined && brand !== "all";
 
   for (const t of paid) {
     const day = t.date.slice(0, 10);
     const bucket = bucketOf(t.date, trendGranularity);
-    salesByBucket.set(bucket, (salesByBucket.get(bucket) ?? 0) + t.total);
+
+    // With a brand picked, the trend counts only what that brand
+    // contributed. An order holding one Sisley item and four others is one
+    // order for Sisley, but its value is that single line, not the basket.
+    let brandValue = 0;
+    let brandPcs = 0;
 
     for (const line of t.items) {
       totalQty += line.qty;
-      const brand = brandFromSkuCode(line.skuCode);
-      qtyByBrandMap.set(brand, (qtyByBrandMap.get(brand) ?? 0) + line.qty);
+      const lineBrand = brandFromSkuCode(line.skuCode);
+      qtyByBrandMap.set(lineBrand, (qtyByBrandMap.get(lineBrand) ?? 0) + line.qty);
+
+      if (!wantsBrand || lineBrand === brand) {
+        brandValue += line.qty * line.unitPrice;
+        brandPcs += line.qty;
+      }
 
       const existing = skuMap.get(line.skuId);
       if (existing) existing.count += line.qty;
-      else skuMap.set(line.skuId, { name: line.skuName, brand, count: line.qty });
+      else skuMap.set(line.skuId, { name: line.skuName, brand: lineBrand, count: line.qty });
     }
+
+    // An order with none of the picked brand contributes nothing — not a
+    // bucket, not a buyer, and not its total.
+    if (wantsBrand && brandPcs === 0) continue;
+
+    ordersByBucket.set(bucket, (ordersByBucket.get(bucket) ?? 0) + 1);
+    pcsByBucket.set(bucket, (pcsByBucket.get(bucket) ?? 0) + brandPcs);
+    // Unfiltered, the value is the order total, so tax, shipping and
+    // discounts stay in the figure the Total Sales tile also reports.
+    // Filtered, only the brand's own lines count.
+    salesByBucket.set(
+      bucket,
+      (salesByBucket.get(bucket) ?? 0) + (wantsBrand ? brandValue : t.total),
+    );
+
+    const who = t.customerId ?? t.customerName;
+    const set = buyersByBucket.get(bucket) ?? new Set<string>();
+    set.add(who);
+    buyersByBucket.set(bucket, set);
   }
 
   const qtyByBrand = Array.from(qtyByBrandMap.entries())
@@ -438,10 +495,15 @@ export function computeOrdersAndSales(
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
 
-  const salesTrend = bucketSequence(spanStart, spanEnd, trendGranularity).map((bucket) => ({
-    bucket,
-    sales: salesByBucket.get(bucket) ?? 0,
-  }));
+  const salesTrend: TrendPoint[] = bucketSequence(spanStart, spanEnd, trendGranularity).map(
+    (bucket) => ({
+      bucket,
+      value: salesByBucket.get(bucket) ?? 0,
+      orders: ordersByBucket.get(bucket) ?? 0,
+      buyers: buyersByBucket.get(bucket)?.size ?? 0,
+      pcs: pcsByBucket.get(bucket) ?? 0,
+    }),
+  );
 
   return {
     totalOrders,

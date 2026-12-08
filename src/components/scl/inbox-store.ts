@@ -22,6 +22,12 @@ export type InboxState = {
   pinnedIds: string[];
   /** Absent or true = Arma is driving; false = a human took over. */
   autopilotByConvo: Record<string, boolean>;
+  /**
+   * Who took the conversation over, by name. The dashboard credits replies
+   * to that person; the customer's WhatsApp still shows Arma, because the
+   * account they are messaging never changed.
+   */
+  takenOverBy: Record<string, string | undefined>;
   /** Teammates added to a conversation, keyed by conversation. */
   collaborators: Record<string, string[]>;
 };
@@ -33,12 +39,15 @@ const EMPTY: InboxState = {
   unreadOverrides: {},
   pinnedIds: [],
   autopilotByConvo: {},
+  takenOverBy: {},
   collaborators: {},
 };
 
 // v2: one seeded message now carries *bold* and a long link, so the bubble's
 // wrapping and formatting can actually be seen.
-const STORAGE_KEY = "aroma_inbox_store_v2";
+// v3: a taken-over conversation remembers who holds it, so the dashboard can
+// credit the reply to them.
+const STORAGE_KEY = "aroma_inbox_store_v3";
 
 /** Distinct object so the server render and the first client render agree —
  * same pattern as the other useSyncExternalStore stores here. */
@@ -105,8 +114,12 @@ export const inboxStore = {
         : [...pinned, convoId],
     });
   },
-  setAutopilot(convoId: string, on: boolean) {
-    set({ autopilotByConvo: { ...getSnapshot().autopilotByConvo, [convoId]: on } });
+  /** `by` is the person taking over; handing back to Arma clears them. */
+  setAutopilot(convoId: string, on: boolean, by?: string) {
+    set({
+      autopilotByConvo: { ...getSnapshot().autopilotByConvo, [convoId]: on },
+      takenOverBy: { ...getSnapshot().takenOverBy, [convoId]: on ? undefined : by },
+    });
   },
   setCollaborators(convoId: string, ids: string[]) {
     set({ collaborators: { ...getSnapshot().collaborators, [convoId]: ids } });

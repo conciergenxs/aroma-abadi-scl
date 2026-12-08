@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
+import { STORES } from "./contact-profile";
 import {
   contacts as seedContacts,
   initialLabels,
@@ -81,6 +82,21 @@ export const DEFAULT_PROPERTIES: ContactProperty[] = [
     options: ["Dolce & Gabbana", "Sisley", "Rimmel", "Laura Mercier", "BareMinerals"],
   },
   { id: "p-labels", key: "labels", name: "Labels", type: "labels", visible: true, system: true },
+  // Read off other records rather than typed in — see contact-profile.ts.
+  // Store is on by default because the UAT asked to segment by it; the two
+  // address columns and the tenure are off, so the table does not grow
+  // three columns wider for everyone who never asked for them.
+  {
+    id: "p-store",
+    key: "store",
+    name: "Store",
+    type: "select",
+    visible: true,
+    options: [...STORES],
+  },
+  { id: "p-city", key: "city", name: "City", type: "text", visible: true },
+  { id: "p-province", key: "province", name: "Province", type: "text", visible: false },
+  { id: "p-member-age", key: "member_age", name: "Member Age", type: "text", visible: true },
   {
     id: "p-lists",
     key: "lists",

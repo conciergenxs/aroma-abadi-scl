@@ -19,6 +19,7 @@ import {
   computeAudienceReading,
   maxWindowFor,
   MAX_RANGE_MONTHS,
+  type TrendMeasure,
   type AudienceReading,
   type BroadcastMetrics,
   type DateRange,
@@ -392,7 +393,23 @@ function ConversationSection({
 }
 
 // ── D. Orders & Sales ─────────────────────────────────────────────────────
-function OrdersSection({ orders }: { orders: OrdersAndSales }) {
+function OrdersSection({
+  orders,
+  trendMeasure,
+  setTrendMeasure,
+  trendBrand,
+  setTrendBrand,
+  trendBrands,
+}: {
+  orders: OrdersAndSales;
+  trendMeasure: TrendMeasure;
+  setTrendMeasure: (m: TrendMeasure) => void;
+  /** Held by the page, not here: the brand changes what is computed, not
+   *  just what is drawn. */
+  trendBrand: string;
+  setTrendBrand: (b: string) => void;
+  trendBrands: string[];
+}) {
   const { ref, inView } = useRevealOnScroll<HTMLDivElement>();
   const { ref: trendRef, width: trendWidth } = useMeasuredWidth<HTMLDivElement>();
   // Until the axis has been measured, Recharts' own thinning stands in — one
@@ -426,7 +443,48 @@ function OrdersSection({ orders }: { orders: OrdersAndSales }) {
           />
         </div>
         <div className="border-t border-border p-4">
-          <div className={`${CAPTION} mb-2`}>Sales Trend</div>
+          {/* The caption leads, the measure sits with it, and the brand the
+              figures are read through closes the row at the far edge. */}
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className={CAPTION}>{TREND_MEASURES[trendMeasure].caption}</div>
+            <div
+              role="group"
+              aria-label="Trend measure"
+              className="inline-flex items-center rounded-md border border-border bg-card/40 p-0.5"
+            >
+              {(Object.keys(TREND_MEASURES) as TrendMeasure[]).map((m) => {
+                const on = trendMeasure === m;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setTrendMeasure(m)}
+                    className={`press h-7 rounded px-2.5 text-[12px] font-medium transition-colors duration-150 ${
+                      on
+                        ? "bg-primary/15 text-foreground"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                    }`}
+                  >
+                    {TREND_MEASURES[m].label}
+                  </button>
+                );
+              })}
+            </div>
+            <select
+              value={trendBrand}
+              onChange={(e) => setTrendBrand(e.target.value)}
+              aria-label="Filter the trend by brand"
+              className="ml-auto h-8 rounded-md border border-border bg-card/60 px-2 text-[12px] text-foreground focus:outline-none"
+            >
+              <option value="all">All Brands</option>
+              {trendBrands.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="h-52" ref={trendRef}>
             {inView && (
               <ResponsiveContainer width="100%" height="100%">
@@ -459,8 +517,11 @@ function OrdersSection({ orders }: { orders: OrdersAndSales }) {
                     tick={axisTick}
                     tickLine={false}
                     axisLine={false}
+                    allowDecimals={false}
                     tickFormatter={(v: number) =>
-                      v >= 1_000_000 ? `${fmtDec(v / 1_000_000)}jt` : fmtNum(v)
+                      trendMeasure === "value" && v >= 1_000_000
+                        ? `${fmtDec(v / 1_000_000)}jt`
+                        : fmtNum(v)
                     }
                   />
                   <Tooltip
@@ -468,11 +529,14 @@ function OrdersSection({ orders }: { orders: OrdersAndSales }) {
                     labelStyle={chartLabelStyle}
                     itemStyle={chartItemStyle}
                     labelFormatter={(b: string) => trendLabel(b, orders.trendGranularity)}
-                    formatter={(v: number) => [fmtIDR(Number(v)), "Sales"]}
+                    formatter={(v: number) => [
+                      TREND_MEASURES[trendMeasure].format(Number(v)),
+                      TREND_MEASURES[trendMeasure].label,
+                    ]}
                   />
                   <Area
                     type="monotone"
-                    dataKey="sales"
+                    dataKey={trendMeasure}
                     stroke="var(--chart-1)"
                     fill="url(#salesTrend)"
                     strokeWidth={2}
@@ -664,6 +728,31 @@ function addDaysIso(iso: string, days: number): string {
  * "By Today" is the last day the data has, not the wall clock's today, so it
  * always lands on real trading.
  */
+/**
+ * What each trend reading is called and how its numbers read.
+ *
+ * The caption changes with the measure rather than staying "Sales Trend"
+ * over a line counting people: a chart whose title disagrees with its axis
+ * is worse than one with no title.
+ */
+const TREND_MEASURES: Record<
+  TrendMeasure,
+  { label: string; caption: string; format: (v: number) => string }
+> = {
+  value: { label: "Value", caption: "Sales Trend — Value", format: (v) => fmtIDR(v) },
+  orders: {
+    label: "Order",
+    caption: "Sales Trend — Orders",
+    format: (v) => `${fmtNum(v)} ${v === 1 ? "order" : "orders"}`,
+  },
+  buyers: {
+    label: "Buyer",
+    caption: "Sales Trend — Buyers",
+    format: (v) => `${fmtNum(v)} ${v === 1 ? "buyer" : "buyers"}`,
+  },
+  pcs: { label: "Pcs", caption: "Sales Trend — Pcs", format: (v) => `${fmtNum(v)} pcs` },
+};
+
 function overviewPresets(fullRange: DateRange): { label: string; range: DateRange }[] {
   return [{ label: "By Today", range: { start: fullRange.end, end: fullRange.end } }];
 }
@@ -828,10 +917,23 @@ function Dashboard() {
     () => computeAudienceReading(txState.transactions, range),
     [txState.transactions, range],
   );
+  // The trend answers four questions over one set of buckets. Which one is
+  // being asked, and whose brand is being asked about, are the reader's to
+  // choose — the UAT asked for both, and a chart that only ever draws
+  // rupiah makes "did more people buy?" unanswerable.
+  const [trendMeasure, setTrendMeasure] = useState<TrendMeasure>("value");
+  const [trendBrand, setTrendBrand] = useState("all");
   const orders = useMemo(
-    () => computeOrdersAndSales(txState.transactions, range),
-    [txState.transactions, range],
+    () => computeOrdersAndSales(txState.transactions, range, trendBrand),
+    [txState.transactions, range, trendBrand],
   );
+  // Brands as the data has them, so the picker can never offer one that
+  // would draw an empty chart.
+  const trendBrands = useMemo(() => {
+    const set = new Set<string>();
+    for (const t of txState.transactions) for (const b of t.brandNames) set.add(b);
+    return Array.from(set).sort();
+  }, [txState.transactions]);
   const broadcast = useMemo(() => computeBroadcastMetrics(range, scale), [range, scale]);
   const averages = useMemo(() => computeAverages(orders), [orders]);
   const conversationsCount = useMemo(() => scaledTotalConversations(scale), [scale]);
@@ -885,7 +987,14 @@ function Dashboard() {
             scale={scale}
             totalConversations={conversationsCount}
           />
-          <OrdersSection orders={orders} />
+          <OrdersSection
+            orders={orders}
+            trendMeasure={trendMeasure}
+            setTrendMeasure={setTrendMeasure}
+            trendBrand={trendBrand}
+            setTrendBrand={setTrendBrand}
+            trendBrands={trendBrands}
+          />
           <AveragesSection averages={averages} />
           <ConversionSection
             broadcast={broadcast}
