@@ -96,6 +96,22 @@ export function storeOf(contact: Contact): StoreName {
   return STORES[hash(contact.id) % STORES.length];
 }
 
+/**
+ * Every counter this customer has bought at. A customer is not tied to one
+ * store — they buy at the mall they happen to be in — so this is a list, and
+ * the first entry is the one `storeOf` names as their home counter. The
+ * second is derived from the same id, so a given customer always shows the
+ * same pair.
+ */
+export function storesOf(contact: Contact): StoreName[] {
+  const h = hash(contact.id);
+  const home = STORES[h % STORES.length];
+  // Roughly a third of customers shop at a second counter as well.
+  if (h % 3 !== 0) return [home];
+  const other = STORES[(h * 7 + 3) % STORES.length];
+  return other === home ? [home] : [home, other];
+}
+
 /** Where this contact's orders go, taken from their most recent one. */
 export function cityOf(contact: Contact, transactions: Transaction[]): string | null {
   let latest: Transaction | null = null;

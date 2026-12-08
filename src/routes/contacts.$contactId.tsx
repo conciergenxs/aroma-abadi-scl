@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
 import { fmtDateEN, fmtDateTimeEN } from "@/lib/fmt";
 import { AppShell, labelChipClass, labelDotClass } from "@/components/scl/app-shell";
-import { cityOf, isNewMember, memberAgeLabel, storeOf } from "@/components/scl/contact-profile";
+import { cityOf, isNewMember, memberAgeLabel, storesOf } from "@/components/scl/contact-profile";
 import { ChannelIcon } from "@/components/scl/channel-badge";
 import {
   ChevronLeft,
@@ -1602,7 +1602,16 @@ function RightPanel({
             </FieldRow>
           )}
           <FieldRow icon={<StoreIcon className="h-3.5 w-3.5" />} label="Store">
-            <span className="px-2 py-1 text-xs text-foreground/90">{storeOf(contact)}</span>
+            <span className="flex flex-wrap items-center gap-1 px-2 py-1">
+              {storesOf(contact).map((st) => (
+                <span
+                  key={st}
+                  className="inline-flex items-center rounded-md border border-border bg-white px-1.5 py-0.5 text-[12px] text-foreground/80"
+                >
+                  {st}
+                </span>
+              ))}
+            </span>
           </FieldRow>
           <FieldRow icon={<MapPin className="h-3.5 w-3.5" />} label="City">
             <span className="px-2 py-1 text-xs text-foreground/90">

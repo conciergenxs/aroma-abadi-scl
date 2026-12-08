@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, Search, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SclSelect, type SclSelectOption } from "./scl-select";
-import { STORES, storeOf } from "./contact-profile";
+import { STORES, storesOf } from "./contact-profile";
 import type { Contact } from "./mock-data";
 import { countsAsRevenue, formatIDR, type Transaction } from "./transactions-store";
 
@@ -245,7 +245,7 @@ export function AudienceContactPicker({
       if (stats.avgMonthlySpend < minMonthlyN) return false;
       if (stats.frequencyPerMonth < minFreqN) return false;
       if (brandFilter !== "all" && !stats.brands.has(brandFilter)) return false;
-      if (storeFilter !== "all" && storeOf(c) !== storeFilter) return false;
+      if (storeFilter !== "all" && !(storesOf(c) as string[]).includes(storeFilter)) return false;
       if (q && !c.name.toLowerCase().includes(q) && !c.phone.toLowerCase().includes(q))
         return false;
       return true;

@@ -38,7 +38,7 @@ import {
   isNewMember,
   memberAgeLabel,
   provinceOf,
-  storeOf,
+  storesOf,
 } from "@/components/scl/contact-profile";
 import { toast } from "sonner";
 import {
@@ -1080,7 +1080,7 @@ function ContactsTable({
                       </td>
                     );
                   })()}
-                {showStore && <td className={tdCls}>{storeOf(c)}</td>}
+                {showStore && <td className={tdCls}>{storesOf(c).join(", ")}</td>}
                 {(showCity || showProvince) &&
                   (() => {
                     const city = cityOf(c, transactions);
