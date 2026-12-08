@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
 import { fmtDateEN, fmtDateTimeEN } from "@/lib/fmt";
 import { AppShell, labelChipClass, labelDotClass } from "@/components/scl/app-shell";
-import { isNewMember, memberAgeLabel } from "@/components/scl/contact-profile";
+import { cityOf, isNewMember, memberAgeLabel, storeOf } from "@/components/scl/contact-profile";
 import { ChannelIcon } from "@/components/scl/channel-badge";
 import {
   ChevronLeft,
@@ -27,6 +27,8 @@ import {
   Pencil,
   RefreshCw,
   CalendarClock,
+  Store as StoreIcon,
+  MapPin,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/scl/confirm-dialog";
@@ -1416,6 +1418,10 @@ function RightPanel({
   onToggleBrand: (brandId: string) => void;
   onSetCustomProperty: (key: string, value: unknown, displayName: string) => void;
 }) {
+  // City is read off the customer's latest order, so the panel needs the
+  // same transaction list the Contacts table reads it from.
+  const { transactions } = useTransactionsStore();
+  const city = cityOf(contact, transactions);
   const editGate = usePermission("contacts-edit");
   const canSeePhone = useCan("contacts.phone");
   const { brands } = useSkuStore();
@@ -1595,6 +1601,14 @@ function RightPanel({
               </div>
             </FieldRow>
           )}
+          <FieldRow icon={<StoreIcon className="h-3.5 w-3.5" />} label="Store">
+            <span className="px-2 py-1 text-xs text-foreground/90">{storeOf(contact)}</span>
+          </FieldRow>
+          <FieldRow icon={<MapPin className="h-3.5 w-3.5" />} label="City">
+            <span className="px-2 py-1 text-xs text-foreground/90">
+              {city ?? <span className="text-muted-foreground">No order yet</span>}
+            </span>
+          </FieldRow>
         </div>
       </RightSection>
 
@@ -1623,7 +1637,7 @@ function RightPanel({
             return brand ? (
               <span
                 key={bid}
-                className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[11px] font-medium text-primary"
+                className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[12px] font-medium text-primary"
               >
                 {brand.name}
                 <button
@@ -1644,7 +1658,7 @@ function RightPanel({
               <button
                 key={b.id}
                 onClick={() => onToggleBrand(b.id)}
-                className="inline-flex items-center gap-1 rounded-full border border-border bg-white px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-primary/5 transition-colors"
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-white px-2 py-0.5 text-[12px] text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-primary/5 transition-colors"
               >
                 + {b.name}
               </button>
@@ -2193,7 +2207,7 @@ function ListSelector({
         {selected.map((l) => (
           <span
             key={l.id}
-            className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-1.5 py-0.5 text-[10px] text-foreground/80"
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-1.5 py-0.5 text-[12px] text-foreground/80"
           >
             <span className="h-1.5 w-1.5 rounded-sm bg-primary/70" />
             {l.name}
