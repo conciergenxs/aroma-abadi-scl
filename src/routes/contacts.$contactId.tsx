@@ -29,6 +29,7 @@ import {
   CalendarClock,
   Store as StoreIcon,
   MapPin,
+  Search as SearchIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/scl/confirm-dialog";
@@ -1608,11 +1609,11 @@ function RightPanel({
             {/* Reads like the Brands chips, but a counter is not something you
                 pick: it is where the customer's orders were rung up, so there
                 is no remove control on it. */}
-            <span className="flex flex-wrap items-center gap-1.5 px-2 py-1">
+            <span className="flex flex-wrap items-center gap-1.5 pl-2 pr-0 py-1">
               {storesOf(contact).map((st) => (
                 <span
                   key={st}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[12px] font-medium text-primary"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[12px] font-medium text-primary"
                 >
                   {st}
                 </span>
@@ -1696,11 +1697,16 @@ function RightPanel({
 }
 
 /* ── Moving one BA to another Leader ──────────────────────────────────────
- * Opened from the Leader row on a BA's record. The roster is every Leader
- * the BA records name, two to a row and ten to a page, so a workspace with
- * thirty of them is paged rather than scrolled. */
+ * Opened from the Leader row on a BA's record. The roster is every Leader the
+ * BA records name, six to a row and three rows to a page, so the modal is a
+ * fixed size however many Leaders a workspace has. Past eighteen you search
+ * or page rather than scroll. */
 
-const LEADER_PAGE_SIZE = 10;
+const LEADER_COLUMNS = 6;
+const LEADER_ROWS = 3;
+const LEADER_PAGE_SIZE = LEADER_COLUMNS * LEADER_ROWS;
+/** Card width the modal is sized against, in px. */
+const LEADER_CARD_WIDTH = 136;
 
 function MoveLeaderModal({
   ba,
@@ -1715,6 +1721,7 @@ function MoveLeaderModal({
   const { bas } = useBaStore();
   const [picked, setPicked] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [query, setQuery] = useState("");
 
   const leaders = useMemo(() => {
     const counts = new Map<string, number>();
@@ -1724,9 +1731,24 @@ function MoveLeaderModal({
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [bas]);
 
-  const pageCount = Math.max(1, Math.ceil(leaders.length / LEADER_PAGE_SIZE));
+  const matched = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? leaders.filter((l) => l.name.toLowerCase().includes(q)) : leaders;
+  }, [leaders, query]);
+
+  // A narrowed search can strand the viewer on a page that no longer exists.
+  useEffect(() => {
+    setPage(1);
+  }, [query]);
+
+  // Six to a row is a cap, not a quota: a workspace with three Leaders should
+  // get a modal three cards wide, not six columns with half of them empty.
+  const columns = Math.min(LEADER_COLUMNS, Math.max(1, leaders.length));
+  const modalMaxWidth = 32 + columns * LEADER_CARD_WIDTH + (columns - 1) * 10;
+
+  const pageCount = Math.max(1, Math.ceil(matched.length / LEADER_PAGE_SIZE));
   const current = Math.min(page, pageCount);
-  const rows = leaders.slice((current - 1) * LEADER_PAGE_SIZE, current * LEADER_PAGE_SIZE);
+  const rows = matched.slice((current - 1) * LEADER_PAGE_SIZE, current * LEADER_PAGE_SIZE);
 
   return (
     <div
@@ -1735,7 +1757,8 @@ function MoveLeaderModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-[560px] flex-col rounded-xl border border-border bg-popover shadow-xl modal-content"
+        style={{ maxWidth: modalMaxWidth }}
+        className="flex max-h-[85vh] w-full flex-col rounded-xl border border-border bg-popover shadow-xl modal-content"
       >
         <div className="px-5 py-4 border-b border-border">
           <h3 className="text-sm font-semibold">Move to Another Leader</h3>
@@ -1744,10 +1767,30 @@ function MoveLeaderModal({
             <span className="font-medium text-foreground">{ba.leader || "nobody"}</span>. Pick who
             takes them on.
           </p>
+          <div className="relative mt-3">
+            <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search Leaders by name…"
+              aria-label="Search Leaders by name"
+              className="h-9 w-full rounded-md border border-border bg-card pl-8 pr-3 text-sm transition-shadow focus:outline-none focus:ring-1 focus:ring-primary/40"
+            />
+          </div>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto scl-scroll p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {rows.length === 0 && (
+            <p className="py-8 text-center text-[13px] text-muted-foreground">
+              No Leader matches “{query.trim()}”.
+            </p>
+          )}
+          <div
+            className="grid gap-2.5"
+            style={{
+              gridTemplateColumns: `repeat(auto-fill, minmax(${LEADER_CARD_WIDTH - 6}px, 1fr))`,
+            }}
+          >
             {rows.map((l) => {
               const isCurrent = l.name === ba.leader;
               const isPicked = picked === l.name;
@@ -1758,22 +1801,22 @@ function MoveLeaderModal({
                   disabled={isCurrent}
                   onClick={() => setPicked(l.name)}
                   title={isCurrent ? "Already their Leader" : undefined}
-                  className={`press flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors duration-150 ${
+                  className={`press flex flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-center transition-colors duration-150 ${
                     isPicked
                       ? "border-primary bg-primary/10"
                       : "border-border bg-card/60 hover:bg-card"
                   } disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-card/60`}
                 >
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary/40 to-primary/0 text-[10px] font-semibold">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary/40 to-primary/0 text-[11px] font-semibold">
                     {l.name
                       .split(" ")
                       .map((n) => n[0])
                       .slice(0, 2)
                       .join("")}
                   </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-[14px] font-medium">{l.name}</span>
-                    <span className="block text-[12px] text-muted-foreground">
+                  <span className="min-w-0 w-full">
+                    <span className="block text-[13px] font-medium leading-tight">{l.name}</span>
+                    <span className="mt-0.5 block text-[12px] leading-tight text-muted-foreground">
                       {l.count} BA{l.count === 1 ? "" : "s"}
                       {isCurrent ? " · current" : ""}
                     </span>
@@ -1859,8 +1902,11 @@ function FieldRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[92px_minmax(0,1fr)] items-center gap-2">
-      <div className="text-[11px] text-muted-foreground inline-flex items-center gap-1.5 whitespace-nowrap">
+    <div className="grid grid-cols-[92px_minmax(0,1fr)] items-start gap-2">
+      {/* py-1 and leading-4 give the label the same first-line box as the
+          value beside it, so a one-line row still reads as aligned while a
+          value that wraps keeps its label at the top. */}
+      <div className="py-1 text-[11px] leading-4 text-muted-foreground inline-flex items-center gap-1.5 whitespace-nowrap">
         {icon}
         {label}
       </div>

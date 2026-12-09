@@ -20,7 +20,7 @@ const CLAUSES: Clause[] = [
     heading: "Who these terms bind",
     lead: "These terms apply to everyone who signs in to the ARMA workspace, and to Aroma Abadi as the company that runs it.",
     body: [
-      "ARMA is the workspace Aroma Abadi uses to manage customer conversations on WhatsApp, the Beauty Advisor roster, product knowledge, broadcasts, promo codes and the record of orders. Signing in means you accept these terms on behalf of yourself and of Aroma Abadi.",
+      "ARMA is the workspace Aroma Abadi uses to manage customer conversations on WhatsApp, the Beauty Advisor roster, product knowledge, broadcasts, promo codes and the record of orders. Logging in means you accept these terms on behalf of yourself and of Aroma Abadi.",
       "If you are using ARMA as part of your work for a brand partner or an agency, you confirm that you are authorised to do so and that your employer accepts these terms too.",
     ],
   },
@@ -29,7 +29,7 @@ const CLAUSES: Clause[] = [
     lead: "There is no public sign-up. An account exists because an administrator invited it.",
     body: [
       "An administrator creates your account from Settings and sends the invitation to your WhatsApp number. Your role decides what you can reach, and only a Super Admin can change it.",
-      "Your account is yours alone. Do not share the number and password you sign in with, and tell an administrator straight away if you think someone else has used them. Anything done through your account is treated as done by you.",
+      "Your account is yours alone. Do not share the number and password you log in with, and tell an administrator straight away if you think someone else has used them. Anything done through your account is treated as done by you.",
       "When you leave the company or change role, an administrator removes or re-roles your account. Access ends at that moment.",
     ],
   },
@@ -37,7 +37,7 @@ const CLAUSES: Clause[] = [
     heading: "Beauty Advisor accounts",
     lead: "A Beauty Advisor has an LMS login, not a workspace account — the two are separate systems.",
     body: [
-      "Beauty Advisors sign in to the Aroma Abadi LMS with their WhatsApp number and a generated password. That account gives them training content and their own records. It does not give them access to ARMA, and a Beauty Advisor never appears in User Management.",
+      "Beauty Advisors log in to the Aroma Abadi LMS with their WhatsApp number and a generated password. That account gives them training content and their own records. It does not give them access to ARMA, and a Beauty Advisor never appears in User Management.",
       "Workspace members with the right permission can see a Beauty Advisor's record, reveal their LMS password and reset it. Treat those credentials as you would your own: reveal one only when you need it, and never pass it on outside the people who manage that Advisor.",
     ],
   },
@@ -89,7 +89,7 @@ function TermsPage() {
   return (
     <LegalDocument
       title="Terms of Service"
-      summary="What you agree to when you sign in to ARMA, the workspace Aroma Abadi uses to run customer conversations on WhatsApp."
+      summary="What you agree to when you log in to ARMA, the workspace Aroma Abadi uses to run customer conversations on WhatsApp."
       effective="1 November 2026"
       clauses={CLAUSES}
       other={{ label: "Read the Privacy Policy", to: "/privacy" }}

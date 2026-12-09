@@ -66,7 +66,7 @@ export function LegalDocument({
             to="/auth"
             className="press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card/60 px-3 text-[13px] font-medium transition-colors hover:bg-card"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to sign in
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to log in
           </Link>
         </div>
       </header>
@@ -141,7 +141,7 @@ export function LegalDocument({
                   to="/auth"
                   className="text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
                 >
-                  Back to sign in
+                  Back to log in
                 </Link>
               </div>
             </SectionCard>

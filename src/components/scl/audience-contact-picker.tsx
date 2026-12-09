@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, Search, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SclSelect, type SclSelectOption } from "./scl-select";
+import { SclMultiSelect } from "./scl-multi-select";
 import { STORES, storesOf } from "./contact-profile";
 import type { Contact } from "./mock-data";
 import { countsAsRevenue, formatIDR, type Transaction } from "./transactions-store";
@@ -206,13 +207,13 @@ export function AudienceContactPicker({
   const [stagedSearch, setStagedSearch] = useState("");
   const [minTotalSpend, setMinTotalSpend] = useState("0");
   const [minMonthlySpend, setMinMonthlySpend] = useState("0");
-  const [brandFilter, setBrandFilter] = useState("all");
+  const [brandFilters, setBrandFilters] = useState<string[]>([]);
   const [minFrequency, setMinFrequency] = useState("0");
   // The typed value behind a Custom choice, one per picker.
   const [customTotalSpend, setCustomTotalSpend] = useState("");
   const [customMonthlySpend, setCustomMonthlySpend] = useState("");
   const [customFrequency, setCustomFrequency] = useState("");
-  const [storeFilter, setStoreFilter] = useState("all");
+  const [storeFilters, setStoreFilters] = useState<string[]>([]);
   const [browsePage, setBrowsePage] = useState(1);
   const [browsePageSize, setBrowsePageSize] = useState(PAGE_SIZE_OPTIONS[0]);
   const [stagedPage, setStagedPage] = useState(1);
@@ -244,8 +245,13 @@ export function AudienceContactPicker({
       if (stats.totalSpend < minSpendN) return false;
       if (stats.avgMonthlySpend < minMonthlyN) return false;
       if (stats.frequencyPerMonth < minFreqN) return false;
-      if (brandFilter !== "all" && !stats.brands.has(brandFilter)) return false;
-      if (storeFilter !== "all" && !(storesOf(c) as string[]).includes(storeFilter)) return false;
+      // Nothing ticked means the filter is not narrowing; a tick matches a
+      // customer who bought that brand, or who shops at that counter.
+      if (brandFilters.length && !brandFilters.some((b) => stats.brands.has(b))) return false;
+      if (storeFilters.length) {
+        const mine = storesOf(c) as string[];
+        if (!storeFilters.some((st) => mine.includes(st))) return false;
+      }
       if (q && !c.name.toLowerCase().includes(q) && !c.phone.toLowerCase().includes(q))
         return false;
       return true;
@@ -260,8 +266,8 @@ export function AudienceContactPicker({
     customMonthlySpend,
     minFrequency,
     customFrequency,
-    brandFilter,
-    storeFilter,
+    brandFilters,
+    storeFilters,
   ]);
 
   // Clamp both pages: removing the last contact on a page, or a search that
@@ -298,18 +304,52 @@ export function AudienceContactPicker({
   const allEligibleSelected = eligible.length > 0 && eligibleSelected === eligible.length;
   const someEligibleSelected = eligibleSelected > 0 && !allEligibleSelected;
 
-  const brandOptions: SclSelectOption[] = [
-    { value: "all", label: "Any Brand" },
-    ...brands.map((b) => ({ value: b, label: b })),
-  ];
-  const storeOptions: SclSelectOption[] = [
-    { value: "all", label: "Any Store" },
-    ...STORES.map((b) => ({ value: b, label: b })),
-  ];
+  const brandOptions: SclSelectOption[] = brands.map((b) => ({ value: b, label: b }));
+  const storeOptions: SclSelectOption[] = STORES.map((b) => ({ value: b, label: b }));
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 stagger">
+      {/* What a customer IS comes first — the brands they buy and the counters
+          they buy at, both of which take several answers — then how much and
+          how often they spend, which are single thresholds. */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 stagger">
+        <div>
+          <label className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground mb-1">
+            Brand Purchased
+          </label>
+          <SclMultiSelect
+            values={brandFilters}
+            onChange={(v) => {
+              setBrandFilters(v);
+              setBrowsePage(1);
+            }}
+            options={brandOptions}
+            allLabel="Any Brand"
+            ariaLabel="Filter by brands purchased"
+            searchable
+            fullWidth
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground mb-1">
+            Store
+          </label>
+          <SclMultiSelect
+            values={storeFilters}
+            onChange={(v) => {
+              setStoreFilters(v);
+              setBrowsePage(1);
+            }}
+            options={storeOptions}
+            allLabel="Any Store"
+            ariaLabel="Filter by store"
+            searchable
+            fullWidth
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 stagger">
         <div>
           <label className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground mb-1">
             Total Spend
@@ -368,20 +408,6 @@ export function AudienceContactPicker({
         </div>
         <div>
           <label className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground mb-1">
-            Brand Purchased
-          </label>
-          <SclSelect
-            value={brandFilter}
-            onChange={(v) => {
-              setBrandFilter(v);
-              setBrowsePage(1);
-            }}
-            options={brandOptions}
-            searchable
-          />
-        </div>
-        <div>
-          <label className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground mb-1">
             Purchase Frequency
           </label>
           <SclSelect
@@ -407,20 +433,6 @@ export function AudienceContactPicker({
               className="mt-1.5 h-9 w-full rounded-md border border-border bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
             />
           )}
-        </div>
-        <div>
-          <label className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground mb-1">
-            Store
-          </label>
-          <SclSelect
-            value={storeFilter}
-            onChange={(v) => {
-              setStoreFilter(v);
-              setBrowsePage(1);
-            }}
-            options={storeOptions}
-            searchable
-          />
         </div>
       </div>
 

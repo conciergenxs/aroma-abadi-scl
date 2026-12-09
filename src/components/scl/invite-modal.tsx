@@ -108,7 +108,7 @@ function WhatsAppTab({ onClose }: { onClose: () => void }) {
         <p className="text-xs text-muted-foreground">
           Invitation sent to <span className="text-foreground font-medium">{phone}</span> via
           WhatsApp, as <span className="text-foreground font-medium">{role}</span>. The link below
-          is what they'd receive — opening it lets them set a password and land on the sign-in page.
+          is what they'd receive — opening it lets them set a password and land on the log in page.
         </p>
         <Field label="Invite link">
           <div className="flex gap-2">

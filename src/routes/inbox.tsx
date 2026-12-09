@@ -633,11 +633,16 @@ function InboxPage() {
               <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 Labels
               </span>
+              {/* Same control as the Audience section in Contacts: a bare
+                  glyph on a grey heading does not read as a button. */}
               <button
                 onClick={() => setLabelModalOpen(true)}
-                className="tap h-5 w-5 grid place-items-center rounded hover:bg-gray-50 text-muted-foreground transition-colors duration-150"
+                aria-label="Create a new label"
+                title="Create a new label"
+                className="tap inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/20 hover:border-primary/50 transition-colors duration-150"
               >
                 <Plus className="h-3 w-3" />
+                New
               </button>
             </div>
             {pagedLabels.map((lbl) => {

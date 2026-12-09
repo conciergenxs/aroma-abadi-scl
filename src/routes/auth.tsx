@@ -105,7 +105,7 @@ function AuthPage() {
     setLoading(true);
     await new Promise((r) => setTimeout(r, 800));
     setLoading(false);
-    toast.success("Password reset. Please sign in with your new password.");
+    toast.success("Password reset. Please log in with your new password.");
     setPassword("");
     setConfirmPassword("");
     setOtp("");

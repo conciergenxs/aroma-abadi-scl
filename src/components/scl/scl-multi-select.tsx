@@ -23,6 +23,7 @@ export function SclMultiSelect({
   searchPlaceholder = "Search…",
   ariaLabel,
   menuWidth,
+  fullWidth = false,
 }: {
   values: string[];
   options: SclSelectOption[];
@@ -48,6 +49,12 @@ export function SclMultiSelect({
   searchPlaceholder?: string;
   ariaLabel?: string;
   menuWidth?: number;
+  /**
+   * Fill the column instead of sizing to the label. Set it where the control
+   * sits in a grid beside full-width selects, so the row reads as one set of
+   * fields rather than a pill next to a field.
+   */
+  fullWidth?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -87,15 +94,15 @@ export function SclMultiSelect({
   const narrowed = picked.length > 0 && !(allWhenEvery && every);
 
   return (
-    <div className="relative">
+    <div className={fullWidth ? "relative w-full" : "relative"}>
       <button
         ref={btnRef}
         type="button"
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex min-h-9 max-w-[11rem] items-center justify-between gap-2 rounded-md border bg-card/60 px-3 py-1.5 text-[13px] hover:bg-card focus:outline-none focus:border-primary/40 focus:ring-1 focus:ring-primary/30 transition-colors ${
-          narrowed ? "border-primary/40 bg-primary/5" : "border-border"
-        }`}
+        className={`min-h-9 items-center justify-between gap-2 rounded-md border bg-card/60 px-3 py-1.5 text-[13px] hover:bg-card focus:outline-none focus:border-primary/40 focus:ring-1 focus:ring-primary/30 transition-colors ${
+          fullWidth ? "flex w-full" : "inline-flex max-w-[11rem]"
+        } ${narrowed ? "border-primary/40 bg-primary/5" : "border-border"}`}
       >
         <span className="flex items-center gap-2 text-left">
           {picked.length === 1 && !every && picked[0].dot ? (
@@ -121,7 +128,7 @@ export function SclMultiSelect({
           setOpen(false);
           setQuery("");
         }}
-        width={menuWidth}
+        width={menuWidth ?? (fullWidth ? (btnRef.current?.offsetWidth ?? undefined) : undefined)}
       >
         <div className="rounded-md border border-border bg-popover shadow-xl overflow-hidden animate-scale-in origin-top">
           {searchable && (

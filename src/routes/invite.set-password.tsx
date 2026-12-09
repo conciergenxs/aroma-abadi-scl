@@ -51,7 +51,7 @@ function SetPasswordPage() {
     setLoading(true);
     await new Promise((r) => setTimeout(r, 800));
     setLoading(false);
-    toast.success(`Welcome, ${firstName.trim()}. You can now sign in.`);
+    toast.success(`Welcome, ${firstName.trim()}. You can now log in.`);
     navigate({ to: "/auth" });
   }
 
