@@ -337,7 +337,10 @@ export type ContactRemark = {
 };
 
 let state: State = {
-  contacts: initialContacts,
+  // Issue codes at load, not only on the first edit: a seed customer who ships
+  // without one would otherwise have no referral code until something unrelated
+  // happened to write the list back.
+  contacts: withReferralCodes(initialContacts),
   labels: initialLabels,
   lists: initialLists,
   properties: DEFAULT_PROPERTIES,

@@ -38,6 +38,7 @@ import {
   isNewMember,
   memberAgeLabel,
   provinceOf,
+  NEW_MEMBER_DAYS,
   storesOf,
 } from "@/components/scl/contact-profile";
 import { toast } from "sonner";
@@ -377,11 +378,17 @@ function ContactsPage() {
               <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 Audience
               </span>
+              {/* A bare grey glyph on a grey heading did not read as a
+                  control at all, so it says what it does and carries a border
+                  to sit on. */}
               <button
                 onClick={() => navigate({ to: "/contacts/audience/new" })}
-                className="tap h-5 w-5 grid place-items-center rounded hover:bg-gray-50 text-muted-foreground hover:text-foreground transition-colors duration-150"
+                aria-label="Create a new audience"
+                title="Create a new audience"
+                className="tap inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/20 hover:border-primary/50 transition-colors duration-150"
               >
                 <Plus className="h-3 w-3" />
+                New
               </button>
             </div>
             <div key={safeAudiencePage} className="stagger">
@@ -1040,7 +1047,20 @@ function ContactsTable({
                   />
                 </td>
                 <td className={tdCls}>
-                  <span className="font-medium text-foreground">{c.name}</span>
+                  {/* The New Member mark rides on the name, not on a column, so
+                      someone in their first week is visible in the list without
+                      anyone having to switch Member Age on. */}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="font-medium text-foreground">{c.name}</span>
+                    {!isBA(c) && isNewMember(c) && (
+                      <span
+                        title={`Joined ${memberAgeLabel(c)} — new for their first ${NEW_MEMBER_DAYS} days`}
+                        className="inline-flex items-center rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium leading-none text-emerald-700"
+                      >
+                        New Member
+                      </span>
+                    )}
+                  </span>
                 </td>
                 {showGender && (
                   <td className={tdCls}>

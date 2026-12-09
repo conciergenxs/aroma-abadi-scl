@@ -1589,12 +1589,15 @@ function RightPanel({
               Contacts table so the two never disagree. */}
           {memberAgeLabel(contact) && (
             <FieldRow icon={<CalendarClock className="h-3.5 w-3.5" />} label="Member Age">
-              <div className="inline-flex items-center gap-1.5 px-2 py-1">
-                <span className="text-xs tabular-nums text-foreground/90">
+              {/* The date and the chip each stay whole; when they do not fit
+                  side by side the chip drops to its own line rather than both
+                  of them breaking mid-word. */}
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 px-2 py-1">
+                <span className="whitespace-nowrap text-xs tabular-nums text-foreground/90">
                   {memberAgeLabel(contact)}
                 </span>
                 {isNewMember(contact) && (
-                  <span className="inline-flex items-center rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium leading-none text-emerald-700">
+                  <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium leading-none text-emerald-700">
                     New Member
                   </span>
                 )}
@@ -1602,11 +1605,14 @@ function RightPanel({
             </FieldRow>
           )}
           <FieldRow icon={<StoreIcon className="h-3.5 w-3.5" />} label="Store">
-            <span className="flex flex-wrap items-center gap-1 px-2 py-1">
+            {/* Reads like the Brands chips, but a counter is not something you
+                pick: it is where the customer's orders were rung up, so there
+                is no remove control on it. */}
+            <span className="flex flex-wrap items-center gap-1.5 px-2 py-1">
               {storesOf(contact).map((st) => (
                 <span
                   key={st}
-                  className="inline-flex items-center rounded-md border border-border bg-white px-1.5 py-0.5 text-[12px] text-foreground/80"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[12px] font-medium text-primary"
                 >
                   {st}
                 </span>

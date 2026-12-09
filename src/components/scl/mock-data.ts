@@ -177,6 +177,16 @@ export const initialLists: ContactList[] = [
   },
 ];
 
+/** A join date exactly N days before today. The three newest members below
+ * exist to show the New Member window working, so their ages are counted from
+ * today rather than written down — a fixed date would walk out of the window
+ * the day after it was authored, and the example would quietly stop being one. */
+function joinedDaysAgo(days: number): string {
+  // Midnight of that day, so the running count lands on exactly `days` at any
+  // hour: an afternoon offset would floor to one less for most of the day.
+  return new Date(todayWIBUtc() - days * 86_400_000).toISOString();
+}
+
 export const contacts: Contact[] = [
   // ── Customer Contacts ──────────────────────────────────────────────
   {
@@ -826,8 +836,7 @@ export const contacts: Contact[] = [
     avatar: avatars[38],
     ownerId: "arma",
     pointBalance: 0,
-    joinedAt: "2026-12-06T09:00:00Z",
-    referralCode: "SAOK1226",
+    joinedAt: joinedDaysAgo(2),
   },
   {
     id: "c40",
@@ -843,8 +852,7 @@ export const contacts: Contact[] = [
     avatar: avatars[39],
     ownerId: "arma",
     pointBalance: 0,
-    joinedAt: "2026-12-01T09:00:00Z",
-    referralCode: "REPU1226",
+    joinedAt: joinedDaysAgo(7),
   },
   {
     id: "c41",
@@ -860,8 +868,7 @@ export const contacts: Contact[] = [
     avatar: avatars[40],
     ownerId: "arma",
     pointBalance: 0,
-    joinedAt: "2026-11-29T09:00:00Z",
-    referralCode: "GIPR1126",
+    joinedAt: joinedDaysAgo(9),
   },
 ];
 
