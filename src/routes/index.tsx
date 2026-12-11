@@ -649,7 +649,7 @@ function OrdersSection({
         </div>
         <div className="border-t border-border p-4">
           <div className={`${CAPTION} mb-2 inline-flex items-center gap-1`}>
-            Qty Sold — by Brand{" "}
+            Qty Sold by Brand{" "}
             <InfoHint
               text={
                 narrowed
@@ -844,30 +844,30 @@ function addDaysIso(iso: string, days: number): string {
  * The caption changes with the measure rather than staying "Sales Trend"
  * over a line counting people: a chart whose title disagrees with its axis
  * is worse than one with no title. It names the tile the line is drawn
- * from, because that is the pairing — one tab per tile, same order, so a
+ * from and says it is over time, because that is the pairing — one tab per tile, same order, so a
  * tab is "this figure over time" rather than a fifth thing to learn.
  */
 const TREND_MEASURES: Record<
   TrendMeasure,
   { label: string; caption: string; format: (v: number) => string }
 > = {
-  value: { label: "Sales", caption: "Trend — Total Sales", format: (v) => fmtIDR(v) },
+  value: { label: "Sales", caption: "Total Sales Over Time", format: (v) => fmtIDR(v) },
   orders: {
     label: "Orders",
-    caption: "Trend — Total Orders",
+    caption: "Total Orders Over Time",
     format: (v) => `${fmtNum(v)} ${v === 1 ? "order" : "orders"}`,
   },
   transactions: {
     label: "Transactions",
-    caption: "Trend — Total Transactions",
+    caption: "Total Transactions Over Time",
     format: (v) => `${fmtNum(v)} ${v === 1 ? "transaction" : "transactions"}`,
   },
   buyers: {
     label: "Buyers",
-    caption: "Trend — Total Buyers",
+    caption: "Total Buyers Over Time",
     format: (v) => `${fmtNum(v)} ${v === 1 ? "buyer" : "buyers"}`,
   },
-  pcs: { label: "Pcs", caption: "Trend — Total Pcs", format: (v) => `${fmtNum(v)} pcs` },
+  pcs: { label: "Pcs", caption: "Total Pcs Over Time", format: (v) => `${fmtNum(v)} pcs` },
 };
 
 /**
