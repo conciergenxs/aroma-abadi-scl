@@ -9,7 +9,7 @@ import {
   STORE_CODES,
   storesOf,
 } from "@/components/scl/contact-profile";
-import { PurchaseOrigin } from "@/components/scl/purchase-origin";
+import { PurchaseOrigin, purchaseOriginTitle } from "@/components/scl/purchase-origin";
 import { ChannelIcon } from "@/components/scl/channel-badge";
 import {
   ChevronLeft,
@@ -891,9 +891,14 @@ function TransactionsTab({
   const totalSpend = transactions
     .filter((t) => countsAsRevenue(t.status))
     .reduce((sum, t) => sum + t.total, 0);
-  // "Completed" means the parcel arrived. It used to mean "not cancelled",
-  // which counted an order still sitting in the warehouse as finished.
-  const completedCount = transactions.filter((t) => t.status === "Delivered").length;
+  // "Completed" means the customer has the goods: the parcel arrived, or they
+  // carried it out of the counter. It used to mean "not cancelled", which
+  // counted an order still sitting in the warehouse as finished, and before
+  // counter sales existed it meant Delivered alone, which counted every
+  // in-store purchase as unfinished.
+  const completedCount = transactions.filter(
+    (t) => t.status === "Delivered" || t.status === "Purchased",
+  ).length;
 
   // Favorite Brand
   const favoriteBrand = (() => {
@@ -1001,10 +1006,13 @@ function TransactionsTab({
               which read as backwards: an invoice number and its date are one
               unbreakable line, and a brand chip is short. Brands keeps enough
               for "Dolce & Gabbana" on one line, and no more. */}
+          {/* Brands grew with its chip: "Dolce & Gabbana" no longer fits on
+              one line in 19%. Items gives the room up, because a product name
+              wraps gracefully and a brand name broken in two does not. */}
           <colgroup>
             <col className="w-[16%]" />
-            <col className="w-[19%]" />
-            <col className="w-[28%]" />
+            <col className="w-[23%]" />
+            <col className="w-[24%]" />
             <col className="w-[16%]" />
             <col className="w-[21%]" />
           </colgroup>
@@ -1048,7 +1056,7 @@ function TransactionsTab({
                       {(t.brandNames ?? [t.brandName]).map((b) => (
                         <span
                           key={b}
-                          className="inline-flex items-center rounded-full border border-border bg-white px-2 py-0.5 text-[10px] font-medium"
+                          className="inline-flex items-center whitespace-nowrap rounded-full border border-border bg-white px-2.5 py-0.5 text-[12px] font-medium"
                         >
                           {b}
                         </span>
@@ -1078,7 +1086,7 @@ function TransactionsTab({
                     {/* Same reading as the Activity Log above it and as the
                         Transactions page: the counter it was rung up at, or
                         ARMA where the chat took the order. */}
-                    <PurchaseOrigin contact={contact} invoice={t.invoice} />
+                    <PurchaseOrigin tx={t} />
                   </td>
                 </tr>
               ))}
@@ -1439,7 +1447,12 @@ function TransactionActivityCard({
         {/* Where it was rung up, then when. A counter's code, or ARMA where
             the customer bought through the chat instead. */}
         <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <span className="font-medium tabular-nums text-foreground/70">
+          {/* Same sentence the tables put on their code, so a reader who has
+              not learnt the counters gets the name wherever they meet it. */}
+          <span
+            title={purchaseOriginTitle(purchaseCodeOf(contact, invoice))}
+            className="font-medium tabular-nums text-foreground/70"
+          >
             {purchaseCodeOf(contact, invoice)}
           </span>
           <span aria-hidden className="h-2.5 w-px bg-border" />
@@ -1692,11 +1705,6 @@ function RightPanel({
             </span>
           ))}
         </div>
-        {contact.labelIds.includes("lb-ba") && (
-          <p className="mt-2 text-[12px] leading-snug text-muted-foreground">
-            The counters they work.
-          </p>
-        )}
       </RightSection>
 
       <RightSection title="Labels">

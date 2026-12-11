@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import { fmtDateTimeEN } from "@/lib/fmt";
 import { formatIDR, txStatusBadge, txStatusSubtext, type Transaction } from "./transactions-store";
+import { purchaseChannelLabel, purchaseOriginTitle } from "./purchase-origin";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { benefitFor, rewardKindLabel, usePromoStore } from "./promo-store";
@@ -168,8 +169,13 @@ export function TransactionPeek({
               ))}
             </div>
           </PeekRow>
+          {/* The till, then the kind of till it is. The code alone is what
+              the tables have room for; here there is space to say what it
+              means, and the tooltip still names the counter. */}
           <PeekRow label="Ordered Via">
-            <span className="font-medium">ARMA · WhatsApp</span>
+            <span className="font-medium" title={purchaseOriginTitle(tx.originCode)}>
+              {tx.originCode} · {purchaseChannelLabel(tx.originCode)}
+            </span>
           </PeekRow>
           <PeekRow label="Payment Method">
             <span className="font-medium">{tx.paymentMethod}</span>

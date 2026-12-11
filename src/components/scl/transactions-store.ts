@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { ARMA_CODE, purchaseCodeForId } from "./contact-profile";
 import { rng } from "@/lib/seed-rng";
 import { todayWIBUtc } from "@/lib/wib";
 // Currency is formatted in one place for the whole app — see lib/fmt.
@@ -14,13 +15,20 @@ export { fmtIDR as formatIDR } from "@/lib/fmt";
  * on the customer, the other on the courier, and they go wrong for different
  * reasons.
  *
- * "Order Cancelled" is the sixth and is not a stage: an order leaves the
- * sequence for it and never comes back. It is kept because the figures need
- * somewhere to put an order that produced no money — see countsAsRevenue.
+ * "Order Cancelled" is not a stage: an order leaves the sequence for it and
+ * never comes back. It is kept because the figures need somewhere to put an
+ * order that produced no money. See countsAsRevenue.
  *
- * These exact six, and the wording of each, come from the owner's status
- * sheet. Do not invent a seventh or re-word one here: the customer sees these
- * strings in WhatsApp, so the app and the message have to agree.
+ * "Purchased" is not a stage either, and it is the only status a counter sale
+ * ever has. Nothing is shipped: the customer pays at the till and walks out
+ * with the goods, so the order is finished the moment it exists. It is here
+ * rather than folded into Delivered because the two answer different
+ * questions, and because a counter sale that reads "Delivered" would imply a
+ * courier nobody dispatched.
+ *
+ * The wording of each comes from the owner's status sheet. Do not re-word one
+ * here: the customer sees these strings in WhatsApp, so the app and the
+ * message have to agree.
  */
 export type TxStatus =
   | "Waiting for Payment"
@@ -28,17 +36,31 @@ export type TxStatus =
   | "Waiting for Courier"
   | "On Shipment"
   | "Delivered"
+  | "Purchased"
   | "Order Cancelled";
 
-/** The fulfilment sequence, in the order it happens, with the exit at the end.
- * Typed as TxStatus so a stage added to the union without being placed here is
- * a compile error. This is also the order every status filter lists. */
+/** The delivery sequence a chat order walks, in the order it happens, with
+ *  the exit at the end. A counter order never enters it. */
 export const TX_JOURNEY: TxStatus[] = [
   "Waiting for Payment",
   "Payment Received",
   "Waiting for Courier",
   "On Shipment",
   "Delivered",
+  "Order Cancelled",
+];
+
+/** Every status an order can hold, in the order each filter lists them: the
+ *  delivery stages first, then the counter sale, then the exit. A status
+ *  added to the union without a line in TX_STATUS_SUBTEXT below is a compile
+ *  error, which is what keeps this list from falling behind. */
+export const TX_STATUSES: TxStatus[] = [
+  "Waiting for Payment",
+  "Payment Received",
+  "Waiting for Courier",
+  "On Shipment",
+  "Delivered",
+  "Purchased",
   "Order Cancelled",
 ];
 
@@ -61,6 +83,7 @@ export const TX_STATUS_SUBTEXT: Record<TxStatus, string> = {
   "Waiting for Courier": "Your order is packed and waiting for courier pickup.",
   "On Shipment": "The courier has picked up your order and is delivering it.",
   Delivered: "Your order has arrived.",
+  Purchased: "Bought and paid for at the counter, nothing to deliver.",
   "Order Cancelled": "This order has been cancelled.",
 };
 
@@ -96,8 +119,9 @@ function rollStatus(roll: number): TxStatus {
  * Not simply "anything but cancelled": an order waiting on payment has
  * produced no revenue either, and counting it would overstate every sales
  * figure on the Overview. Everything from Payment Received onwards has been
- * paid for — the warehouse does not pack against an unpaid order — so the
- * whole fulfilment tail counts, whether or not the parcel has arrived yet.
+ * paid for, because the warehouse does not pack against an unpaid order, so
+ * the whole fulfilment tail counts whether or not the parcel has arrived.
+ * A counter sale was paid for at the till, so it counts too.
  */
 export function countsAsRevenue(status: TxStatus | string): boolean {
   return status !== "Order Cancelled" && status !== "Waiting for Payment";
@@ -111,9 +135,18 @@ export type TxLine = {
   unitPrice: number;
 };
 
-/** An order placed through ARMA, the WhatsApp AI assistant. That is the only
- * place transactions come from — there are no in-store or BA-recorded sales —
- * so an order has a delivery city but no store and no BA. */
+/** Which till took an order. */
+export type TxOrigin = "Online" | "Offline";
+
+/**
+ * One order, from either till the business runs: ARMA, the WhatsApp
+ * assistant, or a counter's own register.
+ *
+ * Which one took it decides what else is true of the order. A chat order is
+ * shipped, so it has a delivery city and walks the delivery stages. A counter
+ * order is handed over at the till, so it is Purchased from the moment it is
+ * paid for and never moves again.
+ */
 export type Transaction = {
   id: string;
   invoice: string;
@@ -139,9 +172,27 @@ export type Transaction = {
   /** What the customer actually paid: subtotal - discount + tax + adminFee. */
   total: number;
   paymentMethod: "QRIS" | "Debit" | "Credit Card" | "Transfer";
+  /** Which till took it. Offline is always Purchased, see TxStatus. */
+  origin: TxOrigin;
+  /** The code that names the till: ARMA, or BOU01 to BOU10 for a counter. */
+  originCode: string;
   status: TxStatus;
   note?: string;
 };
+
+/** The two origin fields together, read from the invoice and the customer the
+ *  same way a contact profile reads them, so a row's counter is the same
+ *  wherever the app draws it. */
+function originOf(
+  contactId: string,
+  invoice: string,
+): {
+  origin: TxOrigin;
+  originCode: string;
+} {
+  const originCode = purchaseCodeForId(contactId, invoice);
+  return { origin: originCode === ARMA_CODE ? "Online" : "Offline", originCode };
+}
 
 export const PPN_RATE = 0.11;
 
@@ -314,9 +365,10 @@ function seed(): Transaction[] {
     // applyCodeDiscounts once they know which order used which code.
     const paymentMethod = payments[i % payments.length];
     const money = priceOrder(subtotal, 0, paymentMethod);
+    const invoice = `AA-${String(82200 + i).padStart(5, "0")}`;
     items.push({
       id: `tx-${1000 + i}`,
-      invoice: `AA-${String(82200 + i).padStart(5, "0")}`,
+      invoice,
       date: d.toISOString(),
       customerId: cust.id,
       customerName: cust.name,
@@ -326,6 +378,7 @@ function seed(): Transaction[] {
       items: lines,
       ...money,
       paymentMethod,
+      ...originOf(cust.id, invoice),
       status: statuses[i % statuses.length],
       note: i % 5 === 0 ? "Customer minta sample shade lain lewat ARMA." : undefined,
     });
@@ -389,8 +442,12 @@ function seed(): Transaction[] {
       const money = priceOrder(subtotal, 0, paymentMethod);
       const roll = rand();
       history.push({
+        // Both are filled once the whole history is sorted and numbered, and
+        // the origin is read from the invoice, so it has to wait for it too.
         id: "",
         invoice: "",
+        origin: "Online",
+        originCode: ARMA_CODE,
         date: new Date(t + hour * 3600 * 1000 + Math.floor(rand() * 60) * 60000).toISOString(),
         customerId: cust.id,
         customerName: cust.name,
@@ -425,6 +482,17 @@ function seed(): Transaction[] {
     t.invoice = `AA-${String(82236 + i).padStart(5, "0")}`;
   });
 
+  // ── Which till took each order ─────────────────────────────────────────
+  // Now that every order has its invoice, because that is what the code is
+  // read from. A counter sale is over the moment it is paid for, so it holds
+  // one status for its whole life and never joins the walk below. The rolled
+  // status it was given is thrown away rather than skipped, so the random
+  // stream stays exactly where it was and no other figure in the seed moves.
+  for (const t of history) Object.assign(t, originOf(t.customerId ?? "", t.invoice));
+  for (const t of [...items, ...history]) {
+    if (t.origin === "Offline") t.status = "Purchased";
+  }
+
   // The freshest orders walk the whole journey.
   //
   // Status was rolled per order with no regard for how old the order is, so
@@ -441,7 +509,7 @@ function seed(): Transaction[] {
   // the same orders and so saw only whichever stages happened to land in it.
   const recentFrom = new Date(lastDay - 29 * DAY_MS).toISOString().slice(0, 10);
   const recent = history
-    .filter((t) => t.date.slice(0, 10) >= recentFrom)
+    .filter((t) => t.origin === "Online" && t.date.slice(0, 10) >= recentFrom)
     .sort((a, b) => a.date.localeCompare(b.date));
   recent.forEach((t, i) => {
     t.status = TX_JOURNEY[i % TX_JOURNEY.length];
@@ -476,7 +544,10 @@ function seed(): Transaction[] {
 // order still saying the old thing would fall through to Delivered's colour
 // and lose its sentence.
 // v20: orders carry the five-stage status, Waiting for Payment included.
-const STORAGE_KEY = "aroma_tx_store_v25";
+// v26: an order says which till took it. A counter sale (BOU01 to BOU10) is
+// Purchased for its whole life and never walks the delivery stages; only a
+// chat order does. Three orders in five come through the chat.
+const STORAGE_KEY = "aroma_tx_store_v26";
 
 function load(): { transactions: Transaction[] } {
   if (typeof window === "undefined") return { transactions: seed() };
@@ -498,9 +569,16 @@ function load(): { transactions: Transaction[] } {
                 adminFee: t.adminFee,
                 total: t.total,
               };
+        // A payload from before v26 has no origin, and a counter sale in it
+        // is still wearing a delivery status.
+        const origin = t.origin
+          ? { origin: t.origin, originCode: t.originCode }
+          : originOf(t.customerId ?? "", t.invoice);
         return {
           ...t,
           ...money,
+          ...origin,
+          status: origin.origin === "Offline" ? "Purchased" : t.status,
           brandNames: t.brandNames ?? (t.brandName ? [t.brandName] : []),
         };
       });
@@ -601,5 +679,9 @@ export function txStatusBadge(status: string) {
   if (status === "Waiting for Courier") return "border-slate-600 bg-slate-500 text-white";
   if (status === "On Shipment") return "border-violet-700 bg-violet-600 text-white";
   if (status === "Order Cancelled") return "border-rose-700 bg-rose-600 text-white";
+  // Purchased sits in the one wide gap the delivery chips leave, between
+  // amber and emerald, so a counter sale is told from a delivered one at a
+  // glance even though both are finished business.
+  if (status === "Purchased") return "border-lime-800 bg-lime-700 text-white";
   return "border-emerald-700 bg-emerald-600 text-white"; // Delivered
 }

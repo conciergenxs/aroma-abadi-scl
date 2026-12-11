@@ -5,7 +5,7 @@ import {
   countsAsRevenue,
   txStatusBadge,
   txStatusSubtext,
-  TX_JOURNEY,
+  TX_STATUSES,
   formatIDR,
   type TxStatus,
   useTransactionsStore,
@@ -70,7 +70,7 @@ function SkuDetailPage() {
   // Every status starts ticked. A row of tabs could only ever ask one
   // question at a time — "show me the two that are still in transit" was
   // not expressible — and it spent the width of the toolbar saying so.
-  const [statuses, setStatuses] = useState<TxStatus[]>(() => [...TX_JOURNEY]);
+  const [statuses, setStatuses] = useState<TxStatus[]>(() => [...TX_STATUSES]);
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 10;
 
@@ -253,7 +253,7 @@ function SkuDetailPage() {
               asked for at once. */}
           <SclMultiSelect
             values={statuses}
-            options={TX_JOURNEY.map((st) => ({ value: st, label: st }))}
+            options={TX_STATUSES.map((st) => ({ value: st, label: st }))}
             onChange={(v) => {
               setStatuses(v as TxStatus[]);
               setPage(1);

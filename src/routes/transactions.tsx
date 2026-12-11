@@ -6,7 +6,7 @@ import {
   formatIDR,
   txStatusBadge,
   txStatusSubtext,
-  TX_JOURNEY,
+  TX_STATUSES,
   type Transaction,
   type TxStatus,
 } from "@/components/scl/transactions-store";
@@ -36,12 +36,6 @@ export const Route = createFileRoute("/transactions")({
 function wibDay(iso: string) {
   return new Date(new Date(iso).getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
-
-/** Listed in the order an order actually travels, so the dropdown reads as a
- * journey rather than an alphabet. Taken from the store rather than retyped:
- * the list used to be duplicated here and went stale the first time the
- * owner's status sheet changed. */
-const TX_STATUSES: TxStatus[] = TX_JOURNEY;
 
 /** The table lists distinct products. An order can carry the same SKU on two
  * lines, and repeating the name tells the reader nothing — the quantities are
@@ -259,7 +253,19 @@ function TransactionsPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full text-[13px]">
+            {/* Fixed columns so the widths are the ones chosen here rather
+                than whatever the longest brand chip asks for. Invoice takes
+                enough that the date under it never breaks across two lines,
+                and the room comes out of Brand, which was holding a third
+                of the row for chips that wrap happily. */}
+            <table className="min-w-full text-[13px] table-fixed">
+              <colgroup>
+                <col className="w-[11%]" />
+                <col className="w-[12%]" />
+                <col className="w-[30%]" />
+                <col className="w-[33%]" />
+                <col className="w-[14%]" />
+              </colgroup>
               <thead className="text-muted-foreground">
                 <tr className="border-b border-border">
                   <Th>Invoice</Th>
@@ -284,7 +290,7 @@ function TransactionsPage() {
                       {/* Invoice + date stacked */}
                       <Td>
                         <div className="font-medium text-foreground">{t.invoice}</div>
-                        <div className="text-[11px] text-muted-foreground mt-0.5">
+                        <div className="mt-0.5 whitespace-nowrap text-[11px] text-muted-foreground">
                           {fmtDateEN(t.date)}
                         </div>
                       </Td>
@@ -380,9 +386,7 @@ function TransactionsPage() {
                         {/* Under the status, not beside it: how the order
                             ended and where it was taken are two different
                             facts, and the row is already wide. */}
-                        {contactMatch && (
-                          <PurchaseOrigin contact={contactMatch} invoice={t.invoice} />
-                        )}
+                        <PurchaseOrigin tx={t} />
                       </Td>
                     </tr>
                   );

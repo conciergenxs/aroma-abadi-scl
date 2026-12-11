@@ -74,10 +74,26 @@ export const ARMA_CODE = "ARMA";
  * It becomes a field on the order once the POS sends one.
  */
 export function purchaseCodeOf(contact: Contact, invoice: string): string {
+  return purchaseCodeForId(contact.id, invoice);
+}
+
+/**
+ * The same answer from a contact id alone.
+ *
+ * An order carries its origin as a field, and the seed that writes that field
+ * holds ids rather than whole contact records. Both routes read this one
+ * function, so the counter an order names can never disagree with the
+ * counters the customer's own profile lists.
+ */
+export function purchaseCodeForId(contactId: string, invoice: string): string {
   const h = hash(invoice);
-  // Roughly one purchase in four came through ARMA rather than a counter.
-  if (h % 4 === 0) return ARMA_CODE;
-  const mine = storesOf(contact);
+  // Three orders in five came through the chat, the rest over a counter. The
+  // chat leads because it is the channel this workspace runs, and because
+  // only a chat order walks the fulfilment stages: a counter sale is
+  // Purchased the moment it is paid for, so a counter-heavy mix would leave
+  // five of the six delivery chips with almost nothing to label.
+  if (h % 5 < 3) return ARMA_CODE;
+  const mine = storesForId(contactId);
   return STORE_CODES[mine[h % mine.length]];
 }
 
@@ -150,7 +166,13 @@ export function storeOf(contact: Contact): StoreName {
  * same pair.
  */
 export function storesOf(contact: Contact): StoreName[] {
-  const h = hash(contact.id);
+  return storesForId(contact.id);
+}
+
+/** Same list, from the id alone, for callers that hold an order rather than
+ *  a contact record. */
+export function storesForId(contactId: string): StoreName[] {
+  const h = hash(contactId);
   const home = STORES[h % STORES.length];
   // Roughly a third of customers shop at a second counter as well.
   if (h % 3 !== 0) return [home];
