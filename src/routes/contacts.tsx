@@ -1127,7 +1127,7 @@ function ContactsTable({
                         title={`Joined ${memberAgeLabel(c)}. New for their first ${NEW_MEMBER_DAYS} days.`}
                         className="inline-flex items-center rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[12px] font-medium leading-none text-emerald-700"
                       >
-                        New Member
+                        New
                       </span>
                     )}
                   </span>
@@ -1199,8 +1199,11 @@ function ContactsTable({
                       <span className="inline-flex items-center gap-1.5">
                         <span className="tabular-nums">{memberAgeLabel(c)}</span>
                         {isNewMember(c) && (
-                          <span className="inline-flex items-center rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[12px] font-medium leading-none text-emerald-700">
-                            New Member
+                          <span
+                            title={`New for their first ${NEW_MEMBER_DAYS} days.`}
+                            className="inline-flex items-center rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[12px] font-medium leading-none text-emerald-700"
+                          >
+                            New
                           </span>
                         )}
                       </span>

@@ -488,12 +488,14 @@ function OrdersSection({
             sub={brandScope}
             subDim
             info={
+              // Two sentences, two lines. As one run it wrapped to three
+              // centred lines that broke mid-clause; the break goes where the
+              // thought does. The hint used to read "Total sales (IDR)",
+              // which only said the label again: what a reader needs is which
+              // orders are in it and what is already counted.
               narrowed
-                ? // Two sentences, two lines. As one run it wrapped to three
-                  // centred lines that broke mid-clause; the break goes where
-                  // the thought does.
-                  `Value of the ${brandsNamed} lines in paid transactions (IDR).\nTax, shipping and basket discounts stay out.`
-                : "Total sales (IDR)."
+                ? `Rupiah value of the ${brandsNamed} lines in every paid order in the range.\nTax, payment fees and order-level discounts stay out, so the brands do not add back up to the unfiltered figure.`
+                : "Rupiah taken on every order in the selected range, chat orders and counter sales alike.\nDiscounts are off, PPN and payment fees are in. Cancelled orders and orders awaiting payment are out."
             }
           />
           <MetricStat

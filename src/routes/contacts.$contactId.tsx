@@ -4,6 +4,7 @@ import { AppShell, labelChipClass, labelDotClass } from "@/components/scl/app-sh
 import {
   cityOf,
   isNewMember,
+  NEW_MEMBER_DAYS,
   memberAgeLabel,
   purchaseCodeOf,
   STORE_CODES,
@@ -1671,8 +1672,11 @@ function RightPanel({
                   {memberAgeLabel(contact)}
                 </span>
                 {isNewMember(contact) && (
-                  <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium leading-none text-emerald-700">
-                    New Member
+                  <span
+                    title={`New for their first ${NEW_MEMBER_DAYS} days.`}
+                    className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[12px] font-medium leading-none text-emerald-700"
+                  >
+                    New
                   </span>
                 )}
               </div>
