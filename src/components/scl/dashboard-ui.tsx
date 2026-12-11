@@ -276,6 +276,7 @@ export function MetricStat({
   info,
   spark,
   accent,
+  valueSize = "lg",
 }: {
   icon?: React.ElementType;
   label: string;
@@ -296,6 +297,13 @@ export function MetricStat({
   info: string;
   spark?: ReactNode;
   accent?: "up" | "down";
+  /**
+   * One step down for a row that runs five tiles across. At that width a
+   * rupiah figure at the full size breaks after "Rp" and leaves the number
+   * stranded on its own line; the whole row drops together so the five read
+   * as one set rather than one odd tile out.
+   */
+  valueSize?: "lg" | "md";
 }) {
   return (
     <div className="card-hover rounded-xl border border-border bg-card/60 p-4 glass relative overflow-hidden transition-all duration-300">
@@ -332,7 +340,7 @@ export function MetricStat({
             </div>
           </div>
         ) : (
-          <div className={VALUE_LG}>{value}</div>
+          <div className={valueSize === "md" ? VALUE_RANGE : VALUE_LG}>{value}</div>
         )}
         {/* subInline: a short unit that belongs to the figure — "4.4" and
             "items / transaction" read as one statement, so it rides the same

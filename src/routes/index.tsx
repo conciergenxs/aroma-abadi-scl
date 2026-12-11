@@ -52,6 +52,7 @@ import {
   Eye,
   Calendar,
   ChevronDown,
+  Package,
 } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
@@ -432,7 +433,9 @@ function OrdersSection({
   const brandScope = narrowed ? `${brandLabel} only` : undefined;
   // A brand the range holds no orders for is a real answer, not a blank
   // panel — say so instead of drawing a flat line along zero.
-  const trendEmpty = orders.salesTrend.every((p) => !p.value && !p.orders && !p.buyers && !p.pcs);
+  const trendEmpty = orders.salesTrend.every(
+    (p) => !p.value && !p.orders && !p.transactions && !p.buyers && !p.pcs,
+  );
   // Hue follows the brand, never its rank in the bar chart: the catalogue
   // fixes the order, so a date range that drops a brand cannot repaint the
   // ones that remain.
@@ -462,23 +465,42 @@ function OrdersSection({
           </div>
         }
       >
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 stagger">
+        {/* Five figures, and the five tabs under them read in the same
+            order: Sales, Orders, Transactions, Buyers, Pcs. The row fits as
+            many across as 210px apiece allows and wraps the rest, so the
+            rupiah figure never has to break mid-number on a narrow window. */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3 p-4 stagger">
           <MetricStat
-            icon={ClipboardList}
-            label="Total Orders"
-            value={fmtNum(orders.totalOrders)}
+            icon={CircleDollarSign}
+            label="Total Sales"
+            value={fmtIDR(orders.totalSales)}
+            valueSize="md"
             sub={brandScope}
             subDim
             info={
               narrowed
-                ? `Number of incoming orders holding at least one ${brandsNamed} item (total count).`
-                : "Number of incoming orders\n(total count)."
+                ? `Value of the ${brandsNamed} lines inside those transactions (IDR). Tax, shipping and basket discounts stay out of the figure while a brand is picked.`
+                : "Total sales (IDR)."
+            }
+          />
+          <MetricStat
+            icon={ClipboardList}
+            label="Total Orders"
+            value={fmtNum(orders.totalOrders)}
+            valueSize="md"
+            sub={brandScope}
+            subDim
+            info={
+              narrowed
+                ? `Number of incoming orders holding at least one ${brandsNamed} item, paid or not (total count).`
+                : "Number of incoming orders, paid or not\n(total count)."
             }
           />
           <MetricStat
             icon={Receipt}
             label="Total Transactions"
             value={fmtNum(orders.totalTransactions)}
+            valueSize="md"
             sub={brandScope}
             subDim
             info={
@@ -488,15 +510,29 @@ function OrdersSection({
             }
           />
           <MetricStat
-            icon={CircleDollarSign}
-            label="Total Sales"
-            value={fmtIDR(orders.totalSales)}
+            icon={Users}
+            label="Total Buyers"
+            value={fmtNum(orders.totalBuyers)}
+            valueSize="md"
             sub={brandScope}
             subDim
             info={
               narrowed
-                ? `Value of the ${brandsNamed} lines inside those transactions (IDR). Tax, shipping and basket discounts stay out of the figure while a brand is picked.`
-                : "Total sales (IDR)."
+                ? `Number of customers who paid for ${brandsNamed} in this period. One person buying four times is one buyer.`
+                : "Number of customers who paid in this period. One person buying four times is one buyer."
+            }
+          />
+          <MetricStat
+            icon={Package}
+            label="Total Pcs"
+            value={fmtNum(orders.totalQty)}
+            valueSize="md"
+            sub={brandScope}
+            subDim
+            info={
+              narrowed
+                ? `Number of ${brandsNamed} pieces sold (total units).`
+                : "Number of pieces sold (total units)."
             }
           />
         </div>
@@ -810,24 +846,31 @@ function addDaysIso(iso: string, days: number): string {
  *
  * The caption changes with the measure rather than staying "Sales Trend"
  * over a line counting people: a chart whose title disagrees with its axis
- * is worse than one with no title.
+ * is worse than one with no title. It names the tile the line is drawn
+ * from, because that is the pairing — one tab per tile, same order, so a
+ * tab is "this figure over time" rather than a fifth thing to learn.
  */
 const TREND_MEASURES: Record<
   TrendMeasure,
   { label: string; caption: string; format: (v: number) => string }
 > = {
-  value: { label: "Value", caption: "Sales Trend — Value", format: (v) => fmtIDR(v) },
+  value: { label: "Sales", caption: "Trend — Total Sales", format: (v) => fmtIDR(v) },
   orders: {
-    label: "Order",
-    caption: "Sales Trend — Orders",
+    label: "Orders",
+    caption: "Trend — Total Orders",
     format: (v) => `${fmtNum(v)} ${v === 1 ? "order" : "orders"}`,
   },
+  transactions: {
+    label: "Transactions",
+    caption: "Trend — Total Transactions",
+    format: (v) => `${fmtNum(v)} ${v === 1 ? "transaction" : "transactions"}`,
+  },
   buyers: {
-    label: "Buyer",
-    caption: "Sales Trend — Buyers",
+    label: "Buyers",
+    caption: "Trend — Total Buyers",
     format: (v) => `${fmtNum(v)} ${v === 1 ? "buyer" : "buyers"}`,
   },
-  pcs: { label: "Pcs", caption: "Sales Trend — Pcs", format: (v) => `${fmtNum(v)} pcs` },
+  pcs: { label: "Pcs", caption: "Trend — Total Pcs", format: (v) => `${fmtNum(v)} pcs` },
 };
 
 function overviewPresets(fullRange: DateRange): { label: string; range: DateRange }[] {

@@ -384,6 +384,9 @@ export type OrdersAndSales = {
   totalOrders: number;
   totalTransactions: number;
   totalSales: number;
+  /** Distinct customers, so one person buying four times is one buyer. */
+  totalBuyers: number;
+  /** Units sold. With brands picked, only the picked brands' pieces. */
   totalQty: number;
   qtyByBrand: { brand: string; qty: number }[];
   mostAddedToCart: RankedProduct[];
@@ -394,18 +397,22 @@ export type OrdersAndSales = {
 };
 
 /**
- * The four readings the trend can be drawn as. They share one set of
- * buckets so switching between them never moves the x axis — the question
- * changes, the period does not.
+ * The five readings the trend can be drawn as — one per tile above it, in
+ * the same order, so picking a tab draws the tile you just read. They share
+ * one set of buckets, so switching between them never moves the x axis: the
+ * question changes, the period does not.
  */
-export type TrendMeasure = "value" | "orders" | "buyers" | "pcs";
+export type TrendMeasure = "value" | "orders" | "transactions" | "buyers" | "pcs";
 
 export type TrendPoint = {
   bucket: string;
   /** Rupiah. With a brand picked this is that brand's lines only, not the
    *  whole order it happened to arrive in. */
   value: number;
+  /** Orders placed, whatever became of them. */
   orders: number;
+  /** Orders that were paid for — never more than `orders`. */
+  transactions: number;
   /** Distinct customers, so one person buying four times is one buyer. */
   buyers: number;
   /** Units. */
@@ -434,21 +441,38 @@ export function computeOrdersAndSales(
     !wanted || t.items.some((line) => wanted.has(brandFromSkuCode(line.skuCode)));
 
   const paid = scoped.filter((t) => countsAsRevenue(t.status));
-  const totalOrders = wanted ? scoped.filter(holdsWanted).length : scoped.length;
+  const counted = wanted ? scoped.filter(holdsWanted) : scoped;
+  const totalOrders = counted.length;
   const totalTransactions = wanted ? paid.filter(holdsWanted).length : paid.length;
 
   const qtyByBrandMap = new Map<string, number>();
   const skuMap = new Map<string, RankedProduct>();
   const salesByBucket = new Map<string, number>();
+  // Orders counts every order in the bucket; transactions only those that
+  // were paid for. They are two different questions and the tiles name them
+  // separately, so the trend has to hold both rather than one standing in
+  // for the other.
   const ordersByBucket = new Map<string, number>();
+  const transactionsByBucket = new Map<string, number>();
   const pcsByBucket = new Map<string, number>();
   // A Set per bucket, because a buyer is a person and not a receipt: the
   // same customer ordering three times in a week is one buyer that week.
   const buyersByBucket = new Map<string, Set<string>>();
+  // Units, and the people who bought them, as the trend counts them: with
+  // brands picked, the picked brands' pieces inside the orders that hold
+  // them. Unfiltered it is every piece of every paid order, as before.
   let totalQty = 0;
+  const buyers = new Set<string>();
   // Summed as the trend sums it, so the Total Sales tile and the line above
   // it can never disagree once a brand is picked.
   let narrowedSales = 0;
+
+  // Orders stand on their own pass: an order that was never paid for still
+  // happened, and the Total Orders tile counts it.
+  for (const t of counted) {
+    const bucket = bucketOf(t.date, trendGranularity);
+    ordersByBucket.set(bucket, (ordersByBucket.get(bucket) ?? 0) + 1);
+  }
 
   for (const t of paid) {
     const day = t.date.slice(0, 10);
@@ -461,7 +485,6 @@ export function computeOrdersAndSales(
     let brandPcs = 0;
 
     for (const line of t.items) {
-      totalQty += line.qty;
       const lineBrand = brandFromSkuCode(line.skuCode);
       qtyByBrandMap.set(lineBrand, (qtyByBrandMap.get(lineBrand) ?? 0) + line.qty);
 
@@ -479,7 +502,8 @@ export function computeOrdersAndSales(
     // bucket, not a buyer, and not its total.
     if (wanted && brandPcs === 0) continue;
 
-    ordersByBucket.set(bucket, (ordersByBucket.get(bucket) ?? 0) + 1);
+    totalQty += brandPcs;
+    transactionsByBucket.set(bucket, (transactionsByBucket.get(bucket) ?? 0) + 1);
     pcsByBucket.set(bucket, (pcsByBucket.get(bucket) ?? 0) + brandPcs);
     // Unfiltered, the value is the order total, so tax, shipping and
     // discounts stay in the figure the Total Sales tile also reports.
@@ -488,6 +512,7 @@ export function computeOrdersAndSales(
     narrowedSales += brandValue;
 
     const who = t.customerId ?? t.customerName;
+    buyers.add(who);
     const set = buyersByBucket.get(bucket) ?? new Set<string>();
     set.add(who);
     buyersByBucket.set(bucket, set);
@@ -511,6 +536,7 @@ export function computeOrdersAndSales(
       bucket,
       value: salesByBucket.get(bucket) ?? 0,
       orders: ordersByBucket.get(bucket) ?? 0,
+      transactions: transactionsByBucket.get(bucket) ?? 0,
       buyers: buyersByBucket.get(bucket)?.size ?? 0,
       pcs: pcsByBucket.get(bucket) ?? 0,
     }),
@@ -520,6 +546,7 @@ export function computeOrdersAndSales(
     totalOrders,
     totalTransactions,
     totalSales,
+    totalBuyers: buyers.size,
     totalQty,
     qtyByBrand,
     mostAddedToCart,
