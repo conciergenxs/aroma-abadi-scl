@@ -15,6 +15,7 @@ import { fmtDateEN, fmtNum } from "@/lib/fmt";
 import { Search, Receipt, TrendingUp, Wallet, Package, X } from "lucide-react";
 import { TransactionPeek } from "@/components/scl/transaction-peek";
 import { useLiveContacts } from "@/components/scl/contacts-store";
+import { PurchaseOrigin } from "@/components/scl/purchase-origin";
 
 export const Route = createFileRoute("/transactions")({
   // ?tx=<id> opens that order straight away — used by links from elsewhere
@@ -376,6 +377,12 @@ function TransactionsPage() {
                         >
                           {t.status}
                         </span>
+                        {/* Under the status, not beside it: how the order
+                            ended and where it was taken are two different
+                            facts, and the row is already wide. */}
+                        {contactMatch && (
+                          <PurchaseOrigin contact={contactMatch} invoice={t.invoice} />
+                        )}
                       </Td>
                     </tr>
                   );

@@ -9,6 +9,7 @@ import {
   STORE_CODES,
   storesOf,
 } from "@/components/scl/contact-profile";
+import { PurchaseOrigin } from "@/components/scl/purchase-origin";
 import { ChannelIcon } from "@/components/scl/channel-badge";
 import {
   ChevronLeft,
@@ -568,7 +569,7 @@ function ContactDetailPage() {
                     <ActivityTab activities={filteredActivities} contact={contact} />
                   )}
                   {tab === "transactions" && (
-                    <TransactionsTab transactions={filteredTransactions} />
+                    <TransactionsTab transactions={filteredTransactions} contact={contact} />
                   )}
                   {tab === "redeemed" && (
                     <RedeemedTab
@@ -862,8 +863,12 @@ function activityDot(type: ContactActivity["type"]) {
 
 function TransactionsTab({
   transactions,
+  contact,
 }: {
   transactions: import("@/components/scl/transactions-store").Transaction[];
+  /** Needed for the purchase origin: the counter code is read against the
+   *  stores this contact shops, so the table cannot contradict the chips. */
+  contact: Contact;
 }) {
   const [peekTx, setPeekTx] = useState<(typeof transactions)[0] | null>(null);
 
@@ -1070,6 +1075,10 @@ function TransactionsTab({
                     >
                       {t.status}
                     </span>
+                    {/* Same reading as the Activity Log above it and as the
+                        Transactions page: the counter it was rung up at, or
+                        ARMA where the chat took the order. */}
+                    <PurchaseOrigin contact={contact} invoice={t.invoice} />
                   </td>
                 </tr>
               ))}
