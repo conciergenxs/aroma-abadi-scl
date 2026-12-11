@@ -88,6 +88,7 @@ const SORT_OPTIONS = [
   { value: "newest", label: "Newest Members" },
   { value: "oldest", label: "Longest Members" },
   { value: "name", label: "Name A to Z" },
+  { value: "name-desc", label: "Name Z to A" },
 ] as const;
 
 type SortKey = (typeof SORT_OPTIONS)[number]["value"];
@@ -102,8 +103,9 @@ function joinedTime(c: Contact): number | null {
 
 function sortContacts(list: Contact[], key: SortKey): Contact[] {
   const out = list.slice();
-  if (key === "name") {
+  if (key === "name" || key === "name-desc") {
     out.sort((a, b) => a.name.localeCompare(b.name));
+    if (key === "name-desc") out.reverse();
     return out;
   }
   out.sort((a, b) => {
@@ -1026,6 +1028,7 @@ function ContactsTable({
    */
   const columns: { key: string; width: string }[] = [
     { key: "select", width: "48px" },
+    { key: "created", width: "140px" },
     { key: "name", width: "280px" },
     ...(showGender ? [{ key: "gender", width: "120px" }] : []),
     { key: "phone", width: "200px" },
@@ -1072,6 +1075,11 @@ function ContactsTable({
                 onChange={onSelectAll}
               />
             </th>
+            {/* "Date Created", not "Created Date": the noun is the date and
+                "created" describes it, which is the order English puts them
+                in. It is the day the contact record was opened, which for a
+                customer is the day they first messaged ARMA. */}
+            <th className={thCls}>Date Created</th>
             <th className={thCls}>Name</th>
             {showGender && <th className={thCls}>Gender</th>}
             <th className={thCls}>WA Number</th>
@@ -1105,13 +1113,16 @@ function ContactsTable({
                     onChange={() => onToggle(c.id)}
                   />
                 </td>
+                <td className={`${tdCls} text-muted-foreground tabular-nums whitespace-nowrap`}>
+                  {c.joinedAt ? fmtDateEN(c.joinedAt) : "Not recorded"}
+                </td>
                 <td className={tdCls}>
                   {/* The New Member mark rides on the name, not on a column, so
                       someone in their first week is visible in the list without
                       anyone having to switch Member Age on. */}
                   <span className="inline-flex items-center gap-1.5">
                     <span className="font-medium text-foreground">{c.name}</span>
-                    {!isBA(c) && isNewMember(c) && (
+                    {isNewMember(c) && (
                       <span
                         title={`Joined ${memberAgeLabel(c)}. New for their first ${NEW_MEMBER_DAYS} days.`}
                         className="inline-flex items-center rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[12px] font-medium leading-none text-emerald-700"

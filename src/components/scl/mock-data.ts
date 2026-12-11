@@ -177,9 +177,9 @@ export const initialLists: ContactList[] = [
   },
 ];
 
-/** A join date exactly N days before today. The three newest members below
- * exist to show the New Member window working, so their ages are counted from
- * today rather than written down — a fixed date would walk out of the window
+/** A join date exactly N days before today. The newest customers and the two
+ * newest Beauty Advisors below exist to show the New Member window working, so
+ * their ages are counted from today rather than written down — a fixed date would walk out of the window
  * the day after it was authored, and the example would quietly stop being one. */
 function joinedDaysAgo(days: number): string {
   // Midnight of that day, so the running count lands on exactly `days` at any
@@ -688,7 +688,7 @@ export const contacts: Contact[] = [
     avatar: avatars[29],
     ownerId: "arma",
     pointBalance: 0,
-    joinedAt: "2025-12-04T09:00:00Z",
+    joinedAt: joinedDaysAgo(6),
   },
   {
     id: "c31",
@@ -768,7 +768,7 @@ export const contacts: Contact[] = [
     avatar: avatars[34],
     ownerId: "arma",
     pointBalance: 0,
-    joinedAt: "2026-05-05T09:00:00Z",
+    joinedAt: joinedDaysAgo(3),
   },
   {
     id: "c36",
