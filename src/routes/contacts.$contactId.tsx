@@ -27,7 +27,6 @@ import {
   Pencil,
   RefreshCw,
   CalendarClock,
-  Store as StoreIcon,
   MapPin,
   Search as SearchIcon,
 } from "lucide-react";
@@ -1605,27 +1604,34 @@ function RightPanel({
               </div>
             </FieldRow>
           )}
-          <FieldRow icon={<StoreIcon className="h-3.5 w-3.5" />} label="Store">
-            {/* Reads like the Brands chips, but a counter is not something you
-                pick: it is where the customer's orders were rung up, so there
-                is no remove control on it. */}
-            <span className="flex flex-wrap items-center gap-1.5 pl-2 pr-0 py-1">
-              {storesOf(contact).map((st) => (
-                <span
-                  key={st}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[12px] font-medium text-primary"
-                >
-                  {st}
-                </span>
-              ))}
-            </span>
-          </FieldRow>
           <FieldRow icon={<MapPin className="h-3.5 w-3.5" />} label="City">
             <span className="px-2 py-1 text-xs text-foreground/90">
               {city ?? <span className="text-muted-foreground">No order yet</span>}
             </span>
           </FieldRow>
         </div>
+      </RightSection>
+
+      {/* A section of its own rather than a field row: a customer who shops
+          two or three counters outgrows the 92px label column, and the list
+          is as much a fact about them as the brands they buy. Read-only —
+          a counter is where the orders were rung up, not a choice. */}
+      <RightSection title="Store">
+        <div className="flex flex-wrap gap-1.5">
+          {storesOf(contact).map((st) => (
+            <span
+              key={st}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[12px] font-medium text-primary"
+            >
+              {st}
+            </span>
+          ))}
+        </div>
+        <p className="mt-2 text-[12px] leading-snug text-muted-foreground">
+          {contact.labelIds.includes("lb-ba")
+            ? "The counters they work."
+            : "Where their orders were rung up."}
+        </p>
       </RightSection>
 
       <RightSection title="Labels">

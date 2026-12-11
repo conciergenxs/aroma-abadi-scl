@@ -415,8 +415,8 @@ export type TrendPoint = {
 export function computeOrdersAndSales(
   transactions: Transaction[],
   range?: DateRange,
-  /** A brand name to read the trend through, or undefined for all brands. */
-  brand?: string,
+  /** Brand names to read this section through; empty or undefined for all. */
+  brandFilter?: string[],
 ): OrdersAndSales {
   const scoped = range ? transactions.filter((t) => inRange(t.date, range)) : transactions;
   // Without an explicit range the span is whatever the data covers, so the
@@ -425,10 +425,17 @@ export function computeOrdersAndSales(
   const spanStart = range?.start ?? days[0] ?? "";
   const spanEnd = range?.end ?? days[days.length - 1] ?? spanStart;
   const trendGranularity = spanStart ? trendGranularityFor(spanStart, spanEnd) : "day";
-  const totalOrders = scoped.length;
+
+  // The filter belongs to the whole section, not only to the trend: it sits
+  // in the section's own header, so the tiles beneath it have to move with
+  // it or the control reads as broken. No brand picked means every brand.
+  const wanted = brandFilter && brandFilter.length ? new Set(brandFilter) : null;
+  const holdsWanted = (t: Transaction) =>
+    !wanted || t.items.some((line) => wanted.has(brandFromSkuCode(line.skuCode)));
+
   const paid = scoped.filter((t) => countsAsRevenue(t.status));
-  const totalTransactions = paid.length;
-  const totalSales = paid.reduce((s, t) => s + t.total, 0);
+  const totalOrders = wanted ? scoped.filter(holdsWanted).length : scoped.length;
+  const totalTransactions = wanted ? paid.filter(holdsWanted).length : paid.length;
 
   const qtyByBrandMap = new Map<string, number>();
   const skuMap = new Map<string, RankedProduct>();
@@ -439,8 +446,9 @@ export function computeOrdersAndSales(
   // same customer ordering three times in a week is one buyer that week.
   const buyersByBucket = new Map<string, Set<string>>();
   let totalQty = 0;
-
-  const wantsBrand = brand !== undefined && brand !== "all";
+  // Summed as the trend sums it, so the Total Sales tile and the line above
+  // it can never disagree once a brand is picked.
+  let narrowedSales = 0;
 
   for (const t of paid) {
     const day = t.date.slice(0, 10);
@@ -457,7 +465,7 @@ export function computeOrdersAndSales(
       const lineBrand = brandFromSkuCode(line.skuCode);
       qtyByBrandMap.set(lineBrand, (qtyByBrandMap.get(lineBrand) ?? 0) + line.qty);
 
-      if (!wantsBrand || lineBrand === brand) {
+      if (!wanted || wanted.has(lineBrand)) {
         brandValue += line.qty * line.unitPrice;
         brandPcs += line.qty;
       }
@@ -467,25 +475,28 @@ export function computeOrdersAndSales(
       else skuMap.set(line.skuId, { name: line.skuName, brand: lineBrand, count: line.qty });
     }
 
-    // An order with none of the picked brand contributes nothing — not a
+    // An order with none of the picked brands contributes nothing — not a
     // bucket, not a buyer, and not its total.
-    if (wantsBrand && brandPcs === 0) continue;
+    if (wanted && brandPcs === 0) continue;
 
     ordersByBucket.set(bucket, (ordersByBucket.get(bucket) ?? 0) + 1);
     pcsByBucket.set(bucket, (pcsByBucket.get(bucket) ?? 0) + brandPcs);
     // Unfiltered, the value is the order total, so tax, shipping and
     // discounts stay in the figure the Total Sales tile also reports.
     // Filtered, only the brand's own lines count.
-    salesByBucket.set(
-      bucket,
-      (salesByBucket.get(bucket) ?? 0) + (wantsBrand ? brandValue : t.total),
-    );
+    salesByBucket.set(bucket, (salesByBucket.get(bucket) ?? 0) + (wanted ? brandValue : t.total));
+    narrowedSales += brandValue;
 
     const who = t.customerId ?? t.customerName;
     const set = buyersByBucket.get(bucket) ?? new Set<string>();
     set.add(who);
     buyersByBucket.set(bucket, set);
   }
+
+  // Filtered, the figure is the picked brands' own lines, so it agrees with
+  // the trend; unfiltered it stays the order total — tax and shipping
+  // included — which is what the whole-business number means.
+  const totalSales = wanted ? narrowedSales : paid.reduce((sum, t) => sum + t.total, 0);
 
   const qtyByBrand = Array.from(qtyByBrandMap.entries())
     .map(([brand, qty]) => ({ brand, qty }))

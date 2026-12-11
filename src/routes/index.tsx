@@ -89,6 +89,8 @@ import {
   TrendAxisTick,
   trendLabel,
 } from "@/components/scl/dashboard-ui";
+import { SclMultiSelect } from "@/components/scl/scl-multi-select";
+import { useSkuStore } from "@/components/scl/sku-store";
 import { CrmLoyaltyAnalytics } from "@/components/scl/loyalty-analytics-section";
 import {
   BoundedDateInput,
@@ -397,18 +399,19 @@ function OrdersSection({
   orders,
   trendMeasure,
   setTrendMeasure,
-  trendBrand,
-  setTrendBrand,
-  trendBrands,
+  brandFilter,
+  setBrandFilter,
+  brandOptions,
 }: {
   orders: OrdersAndSales;
   trendMeasure: TrendMeasure;
   setTrendMeasure: (m: TrendMeasure) => void;
-  /** Held by the page, not here: the brand changes what is computed, not
+  /** Held by the page, not here: the brands change what is computed, not
    *  just what is drawn. */
-  trendBrand: string;
-  setTrendBrand: (b: string) => void;
-  trendBrands: string[];
+  brandFilter: string[];
+  setBrandFilter: (b: string[]) => void;
+  /** Every brand the workspace carries, in catalogue order. */
+  brandOptions: string[];
 }) {
   const { ref, inView } = useRevealOnScroll<HTMLDivElement>();
   const { ref: trendRef, width: trendWidth } = useMeasuredWidth<HTMLDivElement>();
@@ -419,38 +422,102 @@ function OrdersSection({
     orders.trendGranularity,
     trendWidth,
   );
+  const narrowed = brandFilter.length > 0;
+  // One or two brands are named outright; past that the names cost more room
+  // than they buy, and the filter itself is one glance away.
+  const brandsNamed = brandFilter.join(" + ");
+  const brandLabel = brandFilter.length <= 2 ? brandsNamed : `${brandFilter.length} brands`;
+  // Repeated under all three figures on purpose: a tile read on its own has
+  // to carry its own scope.
+  const brandScope = narrowed ? `${brandLabel} only` : undefined;
+  // A brand the range holds no orders for is a real answer, not a blank
+  // panel — say so instead of drawing a flat line along zero.
+  const trendEmpty = orders.salesTrend.every((p) => !p.value && !p.orders && !p.buyers && !p.pcs);
+  // Hue follows the brand, never its rank in the bar chart: the catalogue
+  // fixes the order, so a date range that drops a brand cannot repaint the
+  // ones that remain.
+  const brandHue = (brand: string) => {
+    const i = brandOptions.indexOf(brand);
+    return BRAND_COLORS[(i < 0 ? brandOptions.length : i) % BRAND_COLORS.length];
+  };
   return (
     <Reveal innerRef={ref} inView={inView}>
-      <SectionCard title="Orders & Sales">
+      <SectionCard
+        title="Orders & Sales"
+        action={
+          // -mr-1 so the trigger's right edge lands on the tiles' and the
+          // measure group's, not 4px inside them: the card header carries
+          // px-5 and the body p-4, and three right edges in a column have to
+          // be one line.
+          <div className="-mr-1">
+            <SclMultiSelect
+              values={brandFilter}
+              options={brandOptions.map((b) => ({ value: b, label: b }))}
+              onChange={setBrandFilter}
+              allLabel="All Brands"
+              pageSize={5}
+              ariaLabel="Read this section through one or more brands"
+              menuWidth={224}
+            />
+          </div>
+        }
+      >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 stagger">
           <MetricStat
             icon={ClipboardList}
             label="Total Orders"
             value={fmtNum(orders.totalOrders)}
-            info={"Number of incoming orders\n(total count)."}
+            sub={brandScope}
+            subDim
+            info={
+              narrowed
+                ? `Number of incoming orders holding at least one ${brandsNamed} item (total count).`
+                : "Number of incoming orders\n(total count)."
+            }
           />
           <MetricStat
             icon={Receipt}
             label="Total Transactions"
             value={fmtNum(orders.totalTransactions)}
-            info="Number of transactions made / paid (total count)."
+            sub={brandScope}
+            subDim
+            info={
+              narrowed
+                ? `Number of transactions made / paid holding at least one ${brandsNamed} item (total count).`
+                : "Number of transactions made / paid (total count)."
+            }
           />
           <MetricStat
             icon={CircleDollarSign}
             label="Total Sales"
             value={fmtIDR(orders.totalSales)}
-            info="Total sales (IDR)."
+            sub={brandScope}
+            subDim
+            info={
+              narrowed
+                ? `Value of the ${brandsNamed} lines inside those transactions (IDR). Tax, shipping and basket discounts stay out of the figure while a brand is picked.`
+                : "Total sales (IDR)."
+            }
           />
         </div>
         <div className="border-t border-border p-4">
-          {/* The caption leads, the measure sits with it, and the brand the
-              figures are read through closes the row at the far edge. */}
+          {/* The caption leads and the measure closes the row at the far
+              edge, flush with the tiles above it. The brands the figures are
+              read through now sit in the section header, where they govern
+              the tiles as well as the line. */}
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <div className={CAPTION}>{TREND_MEASURES[trendMeasure].caption}</div>
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className={CAPTION}>{TREND_MEASURES[trendMeasure].caption}</span>
+              {narrowed && (
+                <span className="text-[12px] text-foreground/70" title={brandsNamed}>
+                  {brandLabel}
+                </span>
+              )}
+            </div>
             <div
               role="group"
               aria-label="Trend measure"
-              className="inline-flex items-center rounded-md border border-border bg-card/40 p-0.5"
+              className="ml-auto inline-flex items-center rounded-md border border-border bg-card/40 p-0.5"
             >
               {(Object.keys(TREND_MEASURES) as TrendMeasure[]).map((m) => {
                 const on = trendMeasure === m;
@@ -471,28 +538,21 @@ function OrdersSection({
                 );
               })}
             </div>
-            {/* Same shape as the Tier filter in Loyalty: the native arrow sits
-                hard against the border, so it is replaced by a chevron inset
-                from the edge with the text padded clear of it. */}
-            <div className="relative ml-auto">
-              <select
-                value={trendBrand}
-                onChange={(e) => setTrendBrand(e.target.value)}
-                aria-label="Filter the trend by brand"
-                className="h-8 appearance-none rounded-md border border-border bg-card/60 pl-2.5 pr-7 text-[12px] text-foreground cursor-pointer hover:bg-card transition-colors focus:outline-none focus:ring-1 focus:ring-primary/40"
-              >
-                <option value="all">All Brands</option>
-                {trendBrands.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground" />
-            </div>
           </div>
           <div className="h-52" ref={trendRef}>
-            {inView && (
+            {trendEmpty && narrowed ? (
+              <div className="grid h-full place-items-center rounded-lg border border-dashed border-border bg-card/30 px-6 text-center">
+                <div>
+                  <div className="text-[13px] font-medium text-foreground">
+                    No {brandsNamed} orders in this range
+                  </div>
+                  <p className="mt-1 text-[13px] text-muted-foreground">
+                    Widen the date range, or pick a brand that sold in it.
+                  </p>
+                </div>
+              </div>
+            ) : null}
+            {inView && !(trendEmpty && narrowed) && (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={orders.salesTrend}
@@ -556,7 +616,14 @@ function OrdersSection({
         </div>
         <div className="border-t border-border p-4">
           <div className={`${CAPTION} mb-2 inline-flex items-center gap-1`}>
-            Qty Sold — by Brand <InfoHint text="Number of items sold (per brand)." />
+            Qty Sold — by Brand{" "}
+            <InfoHint
+              text={
+                narrowed
+                  ? "Number of items sold (per brand). Every brand stays on the chart whatever the filter holds — the ones not picked are dimmed, so a brand can still be read against the rest."
+                  : "Number of items sold (per brand)."
+              }
+            />
           </div>
           {/* The row pitch is what is held fixed here, not the panel height: a
               bar plus the air around it comes to 35px whether the range turned
@@ -610,8 +677,12 @@ function OrdersSection({
                     isAnimationActive
                     animationDuration={700}
                   >
-                    {orders.qtyByBrand.map((d, i) => (
-                      <Cell key={d.brand} fill={BRAND_COLORS[i % BRAND_COLORS.length]} />
+                    {orders.qtyByBrand.map((d) => (
+                      <Cell
+                        key={d.brand}
+                        fill={brandHue(d.brand)}
+                        fillOpacity={!narrowed || brandFilter.includes(d.brand) ? 1 : 0.25}
+                      />
                     ))}
                   </Bar>
                 </BarChart>
@@ -888,6 +959,7 @@ function DateRangePopover({
 // ── Component ──────────────────────────────────────────────────────────────
 function Dashboard() {
   const txState = useTransactionsStore();
+  const { brands } = useSkuStore();
 
   const fullRange = useMemo(
     () => getTransactionDateBounds(txState.transactions),
@@ -928,24 +1000,28 @@ function Dashboard() {
   // choose — the UAT asked for both, and a chart that only ever draws
   // rupiah makes "did more people buy?" unanswerable.
   const [trendMeasure, setTrendMeasure] = useState<TrendMeasure>("value");
-  const [trendBrand, setTrendBrand] = useState("all");
-  const orders = useMemo(
-    () => computeOrdersAndSales(txState.transactions, range, trendBrand),
-    [txState.transactions, range, trendBrand],
+  const [brandFilter, setBrandFilter] = useState<string[]>([]);
+  // Two readings, deliberately: the brand filter belongs to Orders & Sales,
+  // so the sections that only borrow a total from it — Averages, the funnel,
+  // Most Added to Cart — keep reading the whole business.
+  const ordersAll = useMemo(
+    () => computeOrdersAndSales(txState.transactions, range),
+    [txState.transactions, range],
   );
-  // Brands as the data has them, so the picker can never offer one that
-  // would draw an empty chart.
-  const trendBrands = useMemo(() => {
-    const set = new Set<string>();
-    for (const t of txState.transactions) for (const b of t.brandNames) set.add(b);
-    return Array.from(set).sort();
-  }, [txState.transactions]);
+  const orders = useMemo(
+    () => computeOrdersAndSales(txState.transactions, range, brandFilter),
+    [txState.transactions, range, brandFilter],
+  );
+  // Every brand the workspace carries, catalogue order. A brand that sold
+  // nothing in the range is still a brand the reader can ask about — the
+  // chart says so in words rather than being quietly unaskable.
+  const brandOptions = useMemo(() => brands.map((b) => b.name), [brands]);
   const broadcast = useMemo(() => computeBroadcastMetrics(range, scale), [range, scale]);
-  const averages = useMemo(() => computeAverages(orders), [orders]);
+  const averages = useMemo(() => computeAverages(ordersAll), [ordersAll]);
   const conversationsCount = useMemo(() => scaledTotalConversations(scale), [scale]);
   const funnelRates = useMemo(
-    () => computeFunnelRates(broadcast, conversationsCount, orders.totalTransactions),
-    [broadcast, conversationsCount, orders.totalTransactions],
+    () => computeFunnelRates(broadcast, conversationsCount, ordersAll.totalTransactions),
+    [broadcast, conversationsCount, ordersAll.totalTransactions],
   );
 
   return (
@@ -989,7 +1065,7 @@ function Dashboard() {
           <AudienceSection audience={audience} />
           <BroadcastSection broadcast={broadcast} />
           <ConversationSection
-            orders={orders}
+            orders={ordersAll}
             scale={scale}
             totalConversations={conversationsCount}
           />
@@ -997,14 +1073,14 @@ function Dashboard() {
             orders={orders}
             trendMeasure={trendMeasure}
             setTrendMeasure={setTrendMeasure}
-            trendBrand={trendBrand}
-            setTrendBrand={setTrendBrand}
-            trendBrands={trendBrands}
+            brandFilter={brandFilter}
+            setBrandFilter={setBrandFilter}
+            brandOptions={brandOptions}
           />
           <AveragesSection averages={averages} />
           <ConversionSection
             broadcast={broadcast}
-            orders={orders}
+            orders={ordersAll}
             funnelRates={funnelRates}
             totalConversations={conversationsCount}
           />
