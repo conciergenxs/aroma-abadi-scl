@@ -1,7 +1,14 @@
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
 import { fmtDateEN, fmtDateTimeEN } from "@/lib/fmt";
 import { AppShell, labelChipClass, labelDotClass } from "@/components/scl/app-shell";
-import { cityOf, isNewMember, memberAgeLabel, storesOf } from "@/components/scl/contact-profile";
+import {
+  cityOf,
+  isNewMember,
+  memberAgeLabel,
+  purchaseCodeOf,
+  STORE_CODES,
+  storesOf,
+} from "@/components/scl/contact-profile";
 import { ChannelIcon } from "@/components/scl/channel-badge";
 import {
   ChevronLeft,
@@ -553,11 +560,13 @@ function ContactDetailPage() {
                       </span>
                     )}
                   </div>
-                  <ActivityTab activities={filteredActivities} />
+                  <ActivityTab activities={filteredActivities} contact={contact} />
                 </>
               ) : (
                 <>
-                  {tab === "activity" && <ActivityTab activities={filteredActivities} />}
+                  {tab === "activity" && (
+                    <ActivityTab activities={filteredActivities} contact={contact} />
+                  )}
                   {tab === "transactions" && (
                     <TransactionsTab transactions={filteredTransactions} />
                   )}
@@ -793,7 +802,7 @@ function TabButton({
   );
 }
 
-function ActivityTab({ activities }: { activities: ContactActivity[] }) {
+function ActivityTab({ activities, contact }: { activities: ContactActivity[]; contact: Contact }) {
   if (activities.length === 0) {
     return <div className="text-xs text-muted-foreground text-center py-12">No activity yet.</div>;
   }
@@ -812,7 +821,7 @@ function ActivityTab({ activities }: { activities: ContactActivity[] }) {
                   className={`absolute -left-[5px] top-1.5 h-2 w-2 rounded-full ${activityDot(a.type)}`}
                 />
                 {a.type === "transaction" ? (
-                  <TransactionActivityCard message={a.message} at={a.at} />
+                  <TransactionActivityCard message={a.message} at={a.at} contact={contact} />
                 ) : (
                   <>
                     <div className="text-xs text-foreground whitespace-pre-line">{a.message}</div>
@@ -982,7 +991,18 @@ function TransactionsTab({
 
       {/* Table */}
       <div className="rounded-lg border border-border overflow-x-auto">
-        <table className="min-w-full text-sm">
+        <table className="min-w-full table-fixed text-sm">
+          {/* Left to itself the browser gave Invoice 90px and Brands 199px,
+              which read as backwards: an invoice number and its date are one
+              unbreakable line, and a brand chip is short. Brands keeps enough
+              for "Dolce & Gabbana" on one line, and no more. */}
+          <colgroup>
+            <col className="w-[16%]" />
+            <col className="w-[19%]" />
+            <col className="w-[28%]" />
+            <col className="w-[16%]" />
+            <col className="w-[21%]" />
+          </colgroup>
           <thead>
             <tr className="border-b border-border bg-white">
               <th className="px-4 py-2.5 text-left text-[11px] uppercase tracking-wide text-muted-foreground font-medium">
@@ -1299,7 +1319,21 @@ function RedeemedTab({
                   </div>
                 </div>
                 <div className="rounded-lg border border-border overflow-x-auto">
-                  <table className="min-w-full text-sm">
+                  {/* w-full, not min-w-full alone: a fixed-layout table with an
+                      auto width lets a nowrap cell set the column widths, which
+                      is how the benefit took 46% of the row and left the items
+                      list wrapping a word at a time. */}
+                  <table className="w-full min-w-[640px] table-fixed text-sm">
+                    {/* The promo's name and its code sit in one cell and were
+                        wrapping; the items list is the longest thing here and
+                        had the least room. A benefit is "20% off". */}
+                    <colgroup>
+                      <col className="w-[24%]" />
+                      <col className="w-[17%]" />
+                      <col className="w-[26%]" />
+                      <col className="w-[15%]" />
+                      <col className="w-[18%]" />
+                    </colgroup>
                     <thead>
                       <tr className="border-b border-border bg-white">
                         <th className={th}>Promo Code</th>
@@ -1337,7 +1371,7 @@ function RedeemedTab({
                               ? formatIDR(txById.get(r.transactionId)?.total ?? 0)
                               : "—"}
                           </td>
-                          <td className="px-4 py-3 text-left text-xs font-medium text-foreground whitespace-nowrap">
+                          <td className="px-4 py-3 text-left text-xs font-medium text-foreground">
                             {benefitFor(r.promoRule, r.discountValue)}
                           </td>
                         </tr>
@@ -1356,7 +1390,15 @@ function RedeemedTab({
   );
 }
 
-function TransactionActivityCard({ message, at }: { message: string; at: string }) {
+function TransactionActivityCard({
+  message,
+  at,
+  contact,
+}: {
+  message: string;
+  at: string;
+  contact: Contact;
+}) {
   // Parse: "Transaction {invoice} · {brand} · {total} · {status}\n{items}"
   const [header, items] = message.split("\n");
   const parts = header.replace("Transaction ", "").split(" · ");
@@ -1371,7 +1413,9 @@ function TransactionActivityCard({ message, at }: { message: string; at: string 
         <div className="flex items-center gap-1.5">
           <ShoppingBag className="h-3 w-3 text-emerald-400 shrink-0" />
           <span className="text-xs font-medium text-foreground">{invoice}</span>
-          <span className="text-[10px] text-muted-foreground">· {brand}</span>
+          {/* The brand is half of what this row is about, and at 10px it
+              read as a footnote to the invoice number. */}
+          <span className="text-[11px] text-muted-foreground">· {brand}</span>
         </div>
         <span
           title={txStatusSubtext(status)}
@@ -1383,7 +1427,15 @@ function TransactionActivityCard({ message, at }: { message: string; at: string 
       <div className="text-[11px] text-muted-foreground">{items}</div>
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-foreground">{total}</span>
-        <span className="text-[10px] text-muted-foreground">{formatTime(at)}</span>
+        {/* Where it was rung up, then when. A counter's code, or ARMA where
+            the customer bought through the chat instead. */}
+        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <span className="font-medium tabular-nums text-foreground/70">
+            {purchaseCodeOf(contact, invoice)}
+          </span>
+          <span aria-hidden className="h-2.5 w-px bg-border" />
+          {formatTime(at)}
+        </span>
       </div>
     </div>
   );
@@ -1618,20 +1670,24 @@ function RightPanel({
           a counter is where the orders were rung up, not a choice. */}
       <RightSection title="Store">
         <div className="flex flex-wrap gap-1.5">
+          {/* The code, not the mall: it is what the receipt prints and what
+              the incoming POS rows will carry. The name is on hover, so the
+              counter is still identifiable without reading a key. */}
           {storesOf(contact).map((st) => (
             <span
               key={st}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[12px] font-medium text-primary"
+              title={st}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[12px] font-medium tabular-nums text-primary"
             >
-              {st}
+              {STORE_CODES[st]}
             </span>
           ))}
         </div>
-        <p className="mt-2 text-[12px] leading-snug text-muted-foreground">
-          {contact.labelIds.includes("lb-ba")
-            ? "The counters they work."
-            : "Where their orders were rung up."}
-        </p>
+        {contact.labelIds.includes("lb-ba") && (
+          <p className="mt-2 text-[12px] leading-snug text-muted-foreground">
+            The counters they work.
+          </p>
+        )}
       </RightSection>
 
       <RightSection title="Labels">

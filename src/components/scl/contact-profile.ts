@@ -36,6 +36,52 @@ export const STORES = [
 export type StoreName = (typeof STORES)[number];
 
 /**
+ * The code a counter is known by on a receipt.
+ *
+ * Offline sales are about to come in from the stores themselves, and the
+ * till identifies a counter by its code rather than by the mall it sits in.
+ * A separate map rather than a rename of STORES: the audience builder's
+ * Store checklist and the contacts table's Store column both read STORES,
+ * and a filter whose options read BOU01 to BOU10 is harder to use, not
+ * easier. The profile shows the code because that is what a receipt and the
+ * incoming POS rows will say.
+ */
+export const STORE_CODES: Record<StoreName, string> = {
+  "Plaza Indonesia": "BOU01",
+  "Grand Indonesia": "BOU02",
+  "Pacific Place": "BOU03",
+  "Senayan City": "BOU04",
+  "Central Park": "BOU05",
+  "Pondok Indah Mall": "BOU06",
+  "Kota Kasablanka": "BOU07",
+  "Paris Van Java": "BOU08",
+  "Tunjungan Plaza": "BOU09",
+  "Summarecon Serpong": "BOU10",
+};
+
+/** What a purchase made straight from ARMA is marked with, since it was
+ *  never rung up at a counter. */
+export const ARMA_CODE = "ARMA";
+
+/**
+ * Where one purchase was rung up: a counter's code, or ARMA where the
+ * customer bought through the chat rather than in a store.
+ *
+ * An order does not carry a store yet, so this is read from the invoice the
+ * same way `storesOf` is read from the contact id: the same invoice always
+ * gives the same answer, and the answer is always one of the counters that
+ * customer's own chips name, so the profile cannot contradict itself.
+ * It becomes a field on the order once the POS sends one.
+ */
+export function purchaseCodeOf(contact: Contact, invoice: string): string {
+  const h = hash(invoice);
+  // Roughly one purchase in four came through ARMA rather than a counter.
+  if (h % 4 === 0) return ARMA_CODE;
+  const mine = storesOf(contact);
+  return STORE_CODES[mine[h % mine.length]];
+}
+
+/**
  * Which province a delivery city sits in.
  *
  * Province is not recorded on an order — only the city is — so it is read
