@@ -238,7 +238,11 @@ export function InfoHint({ text }: { text: string }) {
           <Info className="h-3 w-3" />
         </button>
       </TooltipTrigger>
-      {/* whitespace-pre-line so a hint can put its own break in: a
+      {/* Left, not centred. A one-line hint looks identical either way —
+          the box shrinks to its own words — but a hint that runs to three
+          lines is a paragraph, and a centred paragraph with a short last
+          line is read a word at a time.
+          whitespace-pre-line so a hint can put its own break in: a
           parenthetical that names the same figure a second way belongs on
           its own line, not wrapped wherever the box happens to run out.
           Strings without a newline are unaffected.
@@ -249,7 +253,13 @@ export function InfoHint({ text }: { text: string }) {
           need, so the short hints stay at the 156 to 199 they measured. */}
       <TooltipContent
         side="top"
-        className="max-w-[360px] whitespace-pre-line text-center leading-snug bg-popover text-popover-foreground border border-border shadow-lg"
+        // Starting at the trigger instead of centred on it: a 360px box
+        // centred on the first tile's icon hung out over the sidebar. From
+        // the trigger it opens into the panel, and Radix still shifts it
+        // back for a tile near the right edge.
+        align="start"
+        collisionPadding={12}
+        className="max-w-[360px] whitespace-pre-line text-left leading-snug bg-popover text-popover-foreground border border-border shadow-lg"
       >
         {text}
       </TooltipContent>
@@ -340,7 +350,12 @@ export function MetricStat({
             </div>
           </div>
         ) : (
-          <div className={valueSize === "md" ? VALUE_RANGE : VALUE_LG}>{value}</div>
+          // Keyed on the figure so the count-up replays when the number
+          // itself changes — picking a brand rewrites all five tiles, and
+          // a silent swap gives no sign that anything answered the click.
+          <div key={value} className={valueSize === "md" ? VALUE_RANGE : VALUE_LG}>
+            {value}
+          </div>
         )}
         {/* subInline: a short unit that belongs to the figure — "4.4" and
             "items / transaction" read as one statement, so it rides the same
@@ -356,7 +371,10 @@ export function MetricStat({
       </div>
       {sub && !subInline && (
         <div
-          className={`mt-1 text-[12px] ${SUB_TONE[accent ?? "none"]} ${subDim ? "opacity-75" : ""}`}
+          key={sub}
+          className={`mt-1 animate-fade-in text-[12px] ${SUB_TONE[accent ?? "none"]} ${
+            subDim ? "opacity-75" : ""
+          }`}
         >
           {sub}
         </div>

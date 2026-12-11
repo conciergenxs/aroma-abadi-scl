@@ -423,6 +423,16 @@ function OrdersSection({
     orders.trendGranularity,
     trendWidth,
   );
+  // One series under a fixed key, rather than four keys on one row. Recharts
+  // only tweens a line when its points change under the same dataKey:
+  // switching the key swapped the path in a single frame, and re-mounting
+  // the Area left the panel blank for a third of a second before it drew
+  // itself back in. This way the line travels from the old shape to the new
+  // one, which is the thing the tab is claiming to do.
+  const trendData = useMemo(
+    () => orders.salesTrend.map((p) => ({ bucket: p.bucket, v: p[trendMeasure] })),
+    [orders.salesTrend, trendMeasure],
+  );
   const narrowed = brandFilter.length > 0;
   // One or two brands are named outright; past that the names cost more room
   // than they buy, and the filter itself is one glance away.
@@ -479,7 +489,10 @@ function OrdersSection({
             subDim
             info={
               narrowed
-                ? `Value of the ${brandsNamed} lines inside those transactions (IDR). Tax, shipping and basket discounts stay out of the figure while a brand is picked.`
+                ? // Two sentences, two lines. As one run it wrapped to three
+                  // centred lines that broke mid-clause; the break goes where
+                  // the thought does.
+                  `Value of the ${brandsNamed} lines in paid transactions (IDR).\nTax, shipping and basket discounts stay out.`
                 : "Total sales (IDR)."
             }
           />
@@ -543,37 +556,23 @@ function OrdersSection({
               the tiles as well as the line. */}
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className={CAPTION}>{TREND_MEASURES[trendMeasure].caption}</span>
+              {/* Keyed so the caption fades through rather than swapping
+                  under the eye: the tab and the words have to read as one
+                  move, or the chart looks like it changed on its own. */}
+              <span key={trendMeasure} className={`${CAPTION} animate-fade-in`}>
+                {TREND_MEASURES[trendMeasure].caption}
+              </span>
               {narrowed && (
-                <span className="text-[12px] text-foreground/70" title={brandsNamed}>
+                <span
+                  key={brandLabel}
+                  className="animate-fade-in text-[12px] text-foreground/70"
+                  title={brandsNamed}
+                >
                   {brandLabel}
                 </span>
               )}
             </div>
-            <div
-              role="group"
-              aria-label="Trend measure"
-              className="ml-auto inline-flex items-center rounded-md border border-border bg-card/40 p-0.5"
-            >
-              {(Object.keys(TREND_MEASURES) as TrendMeasure[]).map((m) => {
-                const on = trendMeasure === m;
-                return (
-                  <button
-                    key={m}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setTrendMeasure(m)}
-                    className={`press h-7 rounded px-2.5 text-[12px] font-medium transition-colors duration-150 ${
-                      on
-                        ? "bg-primary/15 text-foreground"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                    }`}
-                  >
-                    {TREND_MEASURES[m].label}
-                  </button>
-                );
-              })}
-            </div>
+            <MeasureToggle value={trendMeasure} onChange={setTrendMeasure} />
           </div>
           <div className="h-52" ref={trendRef}>
             {trendEmpty && narrowed ? (
@@ -590,10 +589,7 @@ function OrdersSection({
             ) : null}
             {inView && !(trendEmpty && narrowed) && (
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart
-                  data={orders.salesTrend}
-                  margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
-                >
+                <AreaChart data={trendData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                   <defs>
                     <linearGradient id="salesTrend" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.4} />
@@ -638,12 +634,13 @@ function OrdersSection({
                   />
                   <Area
                     type="monotone"
-                    dataKey={trendMeasure}
+                    dataKey="v"
                     stroke="var(--chart-1)"
                     fill="url(#salesTrend)"
                     strokeWidth={2}
                     isAnimationActive
-                    animationDuration={700}
+                    animationDuration={560}
+                    animationEasing="ease-out"
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -872,6 +869,74 @@ const TREND_MEASURES: Record<
   },
   pcs: { label: "Pcs", caption: "Trend — Total Pcs", format: (v) => `${fmtNum(v)} pcs` },
 };
+
+/**
+ * The measure tabs. One pill travels to the tab you picked instead of a
+ * background appearing under it: the movement is what says the two are the
+ * same control, and it points at where the reading came from.
+ */
+function MeasureToggle({
+  value,
+  onChange,
+}: {
+  value: TrendMeasure;
+  onChange: (m: TrendMeasure) => void;
+}) {
+  const groupRef = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
+
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group) return;
+    const place = () => {
+      const tab = group.querySelector<HTMLElement>(`[data-measure="${value}"]`);
+      if (tab) setPill({ left: tab.offsetLeft, width: tab.offsetWidth });
+    };
+    place();
+    // The labels are text, so a font that arrives late or a window that
+    // narrows moves them after the first measurement. Without this the pill
+    // stays where the tab used to be.
+    const ro = new ResizeObserver(place);
+    ro.observe(group);
+    return () => ro.disconnect();
+  }, [value]);
+
+  return (
+    <div
+      ref={groupRef}
+      role="group"
+      aria-label="Trend measure"
+      className="relative ml-auto inline-flex items-center rounded-md border border-border bg-card/40 p-0.5"
+    >
+      {pill && (
+        <span
+          aria-hidden
+          // It mounts already in place, so the first paint does not slide in
+          // from the left edge; every move after that is the transition.
+          className="pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded bg-primary/15 transition-[transform,width] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{ width: pill.width, transform: `translateX(${pill.left}px)` }}
+        />
+      )}
+      {(Object.keys(TREND_MEASURES) as TrendMeasure[]).map((m) => {
+        const on = value === m;
+        return (
+          <button
+            key={m}
+            type="button"
+            data-measure={m}
+            aria-pressed={on}
+            onClick={() => onChange(m)}
+            className={`press relative z-10 h-7 rounded px-2.5 text-[12px] font-medium transition-colors duration-200 ${
+              on ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {TREND_MEASURES[m].label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 function overviewPresets(fullRange: DateRange): { label: string; range: DateRange }[] {
   return [{ label: "By Today", range: { start: fullRange.end, end: fullRange.end } }];
