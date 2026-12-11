@@ -19,13 +19,13 @@ export const ARMA_PERSONAS: ArmaPersona[] = [
     id: "customer",
     label: "Customer Facing",
     description:
-      "Interacts directly with end customers — greeting, answering product questions, and recommending products based on their needs.",
+      "Interacts directly with end customers: greeting, answering product questions, and recommending products based on their needs.",
     waNumber: "+62 811 9001 2233",
     waName: "Arma by Aroma Abadi",
     behavior:
       "Friendly, personal, product-driven. Focused on customer experience, product upsells, and post-purchase follow-up.",
     examples: [
-      "Hai Kak! Berdasarkan kulit kakak yang dry, aku rekomendasiin Real Flawless Foundation dari Sisley — cocok banget!",
+      "Hai Kak! Berdasarkan kulit kakak yang dry, aku rekomendasiin Real Flawless Foundation dari Sisley, cocok banget!",
       "Promo 12.12 berlaku sampai tengah malam ya Kak! Kalau order sekarang free ongkir ke seluruh Indonesia.",
       "Gimana pengalaman kakak dengan produk yang kemarin? Ada yang bisa aku bantu?",
     ],
@@ -44,7 +44,7 @@ export const ARMA_PERSONAS: ArmaPersona[] = [
       "Informative, technical, professional. Focused on product knowledge, sales scripts, and BA performance reporting.",
     examples: [
       "SKU SIS-RFF-30 shade No.30 sudah restok di gudang Jakarta. ETA 2 hari kerja ke Pakuwon.",
-      "Script untuk objeksi 'harganya mahal': fokus ke value — SPF 25, tahan 16 jam, natural glow finish.",
+      "Script untuk objeksi 'harganya mahal': fokus ke value: SPF 25, tahan 16 jam, natural glow finish.",
       "Performamu bulan ini: 48 transaksi, revenue Rp 117jt. Top 3 SKU: Foundation, Setting Spray, Concealer.",
     ],
     status: "active",
@@ -85,7 +85,7 @@ export const AI_AGENTS: AIAgent[] = [
   {
     id: "arma",
     name: "Arma",
-    description: "WhatsApp AI for Aroma Abadi — handles customer conversations automatically.",
+    description: "WhatsApp AI for Aroma Abadi. Handles customer conversations automatically.",
     status: "Connected",
     webhookUrl: "https://agents.scl.app/webhooks/arma",
     authType: "Bearer Token",

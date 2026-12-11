@@ -100,7 +100,7 @@ function seed(): ReferralSeason[] {
   const seasons: ReferralSeason[] = [
     {
       id: "rs-q1-2027",
-      name: "New Year Referral — Q1 2027",
+      name: "New Year Referral Q1 2027",
       startDate: "2027-01-01T00:00",
       endDate: "2027-03-31T23:59",
       rule: {
@@ -114,7 +114,7 @@ function seed(): ReferralSeason[] {
     },
     {
       id: "rs-q4",
-      name: "Holiday Referral — Q4",
+      name: "Holiday Referral Q4",
       startDate: "2026-10-01T00:00",
       endDate: "2026-12-31T23:59",
       rule: {
@@ -126,14 +126,14 @@ function seed(): ReferralSeason[] {
           maxDiscount: 250000,
         },
       },
-      notes: "Gifting season — a referred friend gets 20% off their order.",
+      notes: "Gifting season. A referred friend gets 20% off their order.",
       createdBy: { name: "Aria Kapoor", jobTitle: "Workspace Owner" },
       createdAt: "2026-09-10T09:00:00Z",
       uses: [],
     },
     {
       id: "rs-q3",
-      name: "Beauty Club Referral — Q3",
+      name: "Beauty Club Referral Q3",
       startDate: "2026-07-23T00:00",
       endDate: "2026-09-30T23:59",
       rule: {
@@ -166,7 +166,7 @@ function seed(): ReferralSeason[] {
     },
     {
       id: "rs-q2",
-      name: "Launch Referral — Q2",
+      name: "Launch Referral Q2",
       startDate: "2026-04-01T00:00",
       endDate: "2026-06-30T23:59",
       rule: {

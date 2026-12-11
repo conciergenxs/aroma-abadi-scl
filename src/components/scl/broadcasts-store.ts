@@ -90,7 +90,7 @@ export const broadcastsStore = {
       id: `b-${Date.now()}`,
       name: `${src.name} (Copy)`,
       status: "Draft",
-      sentAt: "—",
+      sentAt: "Not sent",
       delivered: 0,
       read: 0,
       clicks: 0,
@@ -145,7 +145,7 @@ export function lifecycleStatus(b: Broadcast, now = new Date()): LifecycleStatus
 /** Why a broadcast can't be switched back on, or "" when it can. */
 export function activationBlockedReason(b: Broadcast, now = new Date()): string {
   if (lifecycleStatus(b, now) !== "Blocked") return "";
-  return "This send time has already passed — reschedule it to send again.";
+  return "This send time has already passed. Reschedule it to send again.";
 }
 
 /** Recurring broadcasts are switched off before they can be deleted, so a

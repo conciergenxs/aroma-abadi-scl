@@ -596,7 +596,7 @@ function seed(): PromoCode[] {
           redeemed: true,
           redeemedAt: t1005.date,
           broadcastId: "b-sisley-1to1",
-          broadcastName: "Sisley Summer Sale — Personal Codes",
+          broadcastName: "Sisley Summer Sale: Personal Codes",
           sentAt: "2026-07-02T09:00:00Z",
         },
         {
@@ -606,7 +606,7 @@ function seed(): PromoCode[] {
           redeemed: true,
           redeemedAt: t1010.date,
           broadcastId: "b-sisley-1to1",
-          broadcastName: "Sisley Summer Sale — Personal Codes",
+          broadcastName: "Sisley Summer Sale: Personal Codes",
           sentAt: "2026-07-02T09:00:00Z",
         },
         {
@@ -615,7 +615,7 @@ function seed(): PromoCode[] {
           contactName: t1004.customerName,
           redeemed: false,
           broadcastId: "b-sisley-1to1",
-          broadcastName: "Sisley Summer Sale — Personal Codes",
+          broadcastName: "Sisley Summer Sale: Personal Codes",
           sentAt: "2026-07-02T09:00:00Z",
         },
         {
@@ -624,7 +624,7 @@ function seed(): PromoCode[] {
           contactName: t1011.customerName,
           redeemed: false,
           broadcastId: "b-sisley-1to1",
-          broadcastName: "Sisley Summer Sale — Personal Codes",
+          broadcastName: "Sisley Summer Sale: Personal Codes",
           sentAt: "2026-07-02T09:00:00Z",
         },
       ],
@@ -647,7 +647,7 @@ function seed(): PromoCode[] {
     {
       id: "promo-4",
       code: "GRATISONGKIR",
-      name: "Free Shipping — All Orders",
+      name: "Free Shipping on All Orders",
       description: "Shipping is on us for every ARMA order, anywhere in Indonesia.",
       rule: RULES.anyFreeShipping,
       usageType: "one-to-many",
@@ -665,7 +665,7 @@ function seed(): PromoCode[] {
     {
       id: "promo-5",
       code: "RIMMEL30",
-      name: "Rimmel 30% Off — Buy 2",
+      name: "Rimmel 30% Off, Buy 2",
       description:
         "Buy any two Rimmel products and take 30% off the Rimmel items, up to Rp150,000.",
       rule: RULES.buyPercentOff,
@@ -718,7 +718,7 @@ function seed(): PromoCode[] {
     {
       id: "promo-8",
       code: "SISLEYONGKIR",
-      name: "Sisley — Free Shipping",
+      name: "Sisley Free Shipping",
       description:
         "Buy any Sisley product and shipping is covered. Starts with the year-end Sisley push.",
       rule: RULES.buyFreeShipping,
@@ -797,7 +797,7 @@ function seed(): PromoCode[] {
     {
       id: "promo-13",
       code: "WELCOMEGIFT",
-      name: "Welcome Gift — First Order",
+      name: "Welcome Gift for a First Order",
       description:
         "A free setting spray on a customer's very first ARMA order. Issued personally per recipient.",
       rule: RULES.firstFreeItem,
@@ -822,7 +822,7 @@ function seed(): PromoCode[] {
           redeemed: true,
           redeemedAt: t1012.date,
           broadcastId: "b-welcome-1to1",
-          broadcastName: "Welcome Series — Personal Codes",
+          broadcastName: "Welcome Series: Personal Codes",
           sentAt: "2026-07-16T09:00:00Z",
         },
         {
@@ -832,7 +832,7 @@ function seed(): PromoCode[] {
           redeemed: true,
           redeemedAt: t1022.date,
           broadcastId: "b-welcome-1to1",
-          broadcastName: "Welcome Series — Personal Codes",
+          broadcastName: "Welcome Series: Personal Codes",
           sentAt: "2026-07-16T09:00:00Z",
         },
         {
@@ -841,7 +841,7 @@ function seed(): PromoCode[] {
           contactName: t1003.customerName,
           redeemed: false,
           broadcastId: "b-welcome-1to1",
-          broadcastName: "Welcome Series — Personal Codes",
+          broadcastName: "Welcome Series: Personal Codes",
           sentAt: "2026-07-16T09:00:00Z",
         },
         {
@@ -850,7 +850,7 @@ function seed(): PromoCode[] {
           contactName: t1006.customerName,
           redeemed: false,
           broadcastId: "b-welcome-1to1",
-          broadcastName: "Welcome Series — Personal Codes",
+          broadcastName: "Welcome Series: Personal Codes",
           sentAt: "2026-07-16T09:00:00Z",
         },
       ],
