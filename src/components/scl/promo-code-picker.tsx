@@ -194,7 +194,7 @@ export function PromoCodePicker({ open, onClose, onSelect }: Props) {
                       )}
                     </td>
                     <td className="px-4 py-3 text-[12px] text-muted-foreground whitespace-nowrap">
-                      {fmtDateEN(promo.startDate)} — {fmtDateEN(promo.endDate)}
+                      {fmtDateEN(promo.startDate)} to {fmtDateEN(promo.endDate)}
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={getPromoStatus(promo)} />

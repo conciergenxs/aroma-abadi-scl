@@ -108,12 +108,12 @@ export const Route = createFileRoute("/")({
   },
   head: () => ({
     meta: [
-      { title: "Overview — Aroma Abadi" },
+      { title: "Overview · Aroma Abadi" },
       {
         name: "description",
-        content: "WhatsApp engagement platform for Aroma Abadi — makeup & beauty.",
+        content: "WhatsApp engagement platform for Aroma Abadi, makeup and beauty.",
       },
-      { property: "og:title", content: "Aroma Abadi — SCL" },
+      { property: "og:title", content: "Aroma Abadi · SCL" },
       {
         property: "og:description",
         content: "Manage WhatsApp conversations for Aroma Abadi in one workspace.",
@@ -653,7 +653,7 @@ function OrdersSection({
             <InfoHint
               text={
                 narrowed
-                  ? "Number of items sold (per brand). Every brand stays on the chart whatever the filter holds — the ones not picked are dimmed, so a brand can still be read against the rest."
+                  ? "Number of items sold (per brand). Every brand stays on the chart whatever the filter holds. The ones not picked are dimmed, so a brand can still be read against the rest."
                   : "Number of items sold (per brand)."
               }
             />

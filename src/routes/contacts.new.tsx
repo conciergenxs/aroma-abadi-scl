@@ -23,7 +23,7 @@ import { SclSelect } from "@/components/scl/scl-select";
 import { usePermission } from "@/components/scl/permission-preview";
 
 export const Route = createFileRoute("/contacts/new")({
-  head: () => ({ meta: [{ title: "Create New Contact — SCL" }] }),
+  head: () => ({ meta: [{ title: "Create New Contact · SCL" }] }),
   component: NewContactPage,
 });
 

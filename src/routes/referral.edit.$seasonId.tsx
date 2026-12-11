@@ -18,7 +18,7 @@ export const Route = createFileRoute("/referral/edit/$seasonId")({
   beforeLoad: () => {
     if (LITE_MODE) throw redirect({ to: "/" });
   },
-  head: () => ({ meta: [{ title: "Edit Referral Season — Aroma Abadi" }] }),
+  head: () => ({ meta: [{ title: "Edit Referral Season · Aroma Abadi" }] }),
   // Opened from the Referral list (?from=list) or from a season's own page —
   // back and cancel return to whichever it was.
   validateSearch: (search: Record<string, unknown>): { from?: "list" } =>
@@ -83,7 +83,7 @@ function EditSeasonPage() {
   return (
     <AppShell
       backTo={backToList ? "/referral" : `/referral/${season.id}`}
-      title={`Edit — ${season.name}`}
+      title={`Edit ${season.name}`}
       noPadding
     >
       <div className="min-h-full flex flex-col">

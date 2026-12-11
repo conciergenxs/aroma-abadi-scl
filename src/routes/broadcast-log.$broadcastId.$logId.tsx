@@ -13,7 +13,7 @@ import { RunStatusBadge, fmtSentAt } from "./broadcasts.$broadcastId";
  * the only place broadcast performance is read: a recurring series is measured
  * one occurrence at a time, not as a lifetime average. */
 export const Route = createFileRoute("/broadcast-log/$broadcastId/$logId")({
-  head: () => ({ meta: [{ title: "Broadcast Log — SCL" }] }),
+  head: () => ({ meta: [{ title: "Broadcast Log · SCL" }] }),
   component: BroadcastLogPage,
 });
 
@@ -30,7 +30,7 @@ function BroadcastLogPage() {
           <h1 className="mt-4 text-[18px] font-semibold">Send not found</h1>
           <p className="text-[12px] text-muted-foreground mt-1">
             {broadcast
-              ? "This broadcast has no send with that id — it may have been removed."
+              ? "This broadcast has no send with that id. It may have been removed."
               : "The broadcast it belongs to may have been deleted."}
           </p>
           <Link

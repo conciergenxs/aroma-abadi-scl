@@ -4,7 +4,7 @@ import { LegalDocument, type Clause } from "@/components/scl/legal-page";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy Policy — Aroma Abadi" },
+      { title: "Privacy Policy · Aroma Abadi" },
       {
         name: "description",
         content:
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/privacy")({
 const CLAUSES: Clause[] = [
   {
     heading: "What this policy covers",
-    lead: "This covers the data held inside ARMA — about the people who use it and about the customers they talk to.",
+    lead: "This covers the data held inside ARMA: about the people who use it, and about the customers they talk to.",
     body: [
       "Aroma Abadi decides what is collected in ARMA and why. Three groups of people appear in it: workspace members who log in, Beauty Advisors whose accounts are managed here, and the customers who message Aroma Abadi on WhatsApp.",
       "It does not cover WhatsApp itself. Messages travel through the WhatsApp Business Platform, which Meta runs under its own policies.",
@@ -29,7 +29,7 @@ const CLAUSES: Clause[] = [
     lead: "Your name, WhatsApp number, job title, role and log in activity.",
     body: [
       "An administrator enters your name, WhatsApp number and job title when they invite you, and assigns the role that decides what you can reach. ARMA records when you log in and the changes you make to records, so an action can be traced to the person who took it.",
-      "This is used to run the workspace and keep it accountable — nothing more. It is not used for advertising and is not sold.",
+      "This is used to run the workspace and keep it accountable, nothing more. It is not used for advertising and is not sold.",
     ],
   },
   {
@@ -54,7 +54,7 @@ const CLAUSES: Clause[] = [
     lead: "To answer customers, to run the Beauty Advisor programme, and to keep an accurate record of trade.",
     body: [
       "Conversations and contact records exist so the next person to reply knows what was already said. Labels, audiences and lifecycle stages exist so a broadcast reaches people it is relevant to rather than everyone.",
-      "Beauty Advisor records exist to administer the programme — who reports to whom, which brands they carry, and whether their training account works.",
+      "Beauty Advisor records exist to administer the programme: who reports to whom, which brands they carry, and whether their training account works.",
       "Order records exist because a business must be able to show what it sold.",
     ],
   },

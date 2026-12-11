@@ -24,8 +24,8 @@ export const Route = createFileRoute("/transactions")({
     typeof search.tx === "string" ? { tx: search.tx } : {},
   head: () => ({
     meta: [
-      { title: "Transaction Records — Aroma Abadi" },
-      { property: "og:title", content: "Transaction Records — Aroma Abadi" },
+      { title: "Transaction Records · Aroma Abadi" },
+      { property: "og:title", content: "Transaction Records · Aroma Abadi" },
     ],
   }),
   component: TransactionsPage,
@@ -146,13 +146,13 @@ function TransactionsPage() {
   const todayTx = transactions.filter((t) => wibDay(t.date) === latestDay);
   const revenue = todayTx.reduce((acc, t) => acc + t.total, 0);
   const aov = todayTx.length ? Math.round(revenue / Math.max(1, todayTx.length)) : 0;
-  const dayLabel = latestDay ? fmtDateEN(`${latestDay}T00:00:00Z`) : "—";
+  const dayLabel = latestDay ? fmtDateEN(`${latestDay}T00:00:00Z`) : "No orders yet";
   const topSku = (() => {
     const map = new Map<string, number>();
     transactions.forEach((t) =>
       t.items.forEach((i) => map.set(i.skuName, (map.get(i.skuName) || 0) + i.qty)),
     );
-    return Array.from(map.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] || "Nothing sold yet";
   })();
 
   const showPagination = pageSize > 0;
@@ -160,7 +160,10 @@ function TransactionsPage() {
   const to = Math.min(safePage * safePageSize, filtered.length);
 
   return (
-    <AppShell title="Transaction Records" subtitle="Every order placed through ARMA on WhatsApp">
+    <AppShell
+      title="Transaction Records"
+      subtitle="Every order, from the ARMA chat and from the counters"
+    >
       <div className="space-y-5">
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 stagger">
@@ -362,7 +365,7 @@ function TransactionsPage() {
                                     disabled={!detailGate.allowed}
                                     title={
                                       detailGate.allowed
-                                        ? `${hidden} more item${hidden === 1 ? "" : "s"} — open the order`
+                                        ? `${hidden} more item${hidden === 1 ? "" : "s"}, open the order to see them`
                                         : detailGate.reason
                                     }
                                     className="press text-left text-muted-foreground hover:text-primary hover:underline underline-offset-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-muted-foreground disabled:hover:no-underline transition-colors"

@@ -40,7 +40,7 @@ import {
 import { baStore, useBaStore, type BA } from "@/components/scl/ba-store";
 
 export const Route = createFileRoute("/settings")({
-  head: () => ({ meta: [{ title: "Settings — SCL" }] }),
+  head: () => ({ meta: [{ title: "Settings · SCL" }] }),
   // ?section=labels opens that page directly, so a link can point at the
   // setting it is about rather than at the first one.
   validateSearch: (search: Record<string, unknown>): { section?: string } =>
@@ -331,8 +331,8 @@ function WhatsAppQrTab() {
     <div className="space-y-5">
       <SectionCard title="Arma on WhatsApp">
         <div className="p-5 text-[14px] text-muted-foreground">
-          Put this QR code on packaging, counters or campaign material. Scanning it — or opening the
-          link — starts a WhatsApp chat with Arma, pre-filled with the message below, and the
+          Put this QR code on packaging, counters or campaign material. Scanning it, or opening the
+          link, starts a WhatsApp chat with Arma, pre-filled with the message below. The
           conversation lands in Inbox.
         </div>
       </SectionCard>
@@ -351,7 +351,7 @@ function WhatsAppQrTab() {
                 className="mt-1 w-full rounded-md border border-border bg-background/60 px-3 py-2 text-[14px] focus:outline-none focus:ring-1 focus:ring-primary/40 resize-none"
               />
               <p className="mt-1.5 text-[12px] text-muted-foreground">
-                What the customer sends when the chat opens — Arma replies from there.
+                What the customer sends when the chat opens. Arma replies from there.
               </p>
             </label>
           </div>
@@ -507,7 +507,7 @@ const USERS_SEED: WorkspaceUser[] = [
     phone: "+62 812 8899 0011",
     role: "Trainer",
     status: "Offline",
-    joinedOn: "—",
+    joinedOn: "Not yet",
     state: "Pending",
   },
   {
@@ -516,7 +516,7 @@ const USERS_SEED: WorkspaceUser[] = [
     phone: "+62 813 5566 7788",
     role: "Brand",
     status: "Offline",
-    joinedOn: "—",
+    joinedOn: "Not yet",
     state: "Pending",
   },
 ];
@@ -812,7 +812,7 @@ function UserManagementPage() {
                         disabled={u.state === "Pending"}
                         title={
                           u.state === "Pending"
-                            ? "This role was sent with the invite — it can be changed once they accept."
+                            ? "This role was sent with the invite. It can be changed once they accept."
                             : undefined
                         }
                       />
@@ -1066,7 +1066,7 @@ function AssignOneByOneModal({
             disabled={!fallback}
             className="press shrink-0 text-[12px] font-medium text-primary hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed"
           >
-            Fill All With {fallback || "—"}
+            Fill All With {fallback || "a leader"}
           </button>
         </div>
 
@@ -1087,7 +1087,7 @@ function AssignOneByOneModal({
                     <div className="text-[11px] text-muted-foreground">{b.waNumber}</div>
                   </td>
                   <td className="px-4 py-2 align-middle whitespace-nowrap text-[12px] text-muted-foreground">
-                    {b.position || "—"}
+                    {b.position || "Not set"}
                   </td>
                   <td className="px-4 py-2 align-middle">
                     <SclSelect

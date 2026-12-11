@@ -278,7 +278,7 @@ export function BroadcastSessionAnalytics({
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1">
                         {contactLabels.length === 0 ? (
-                          <span className="text-[12px] text-muted-foreground">—</span>
+                          <span className="text-[12px] text-muted-foreground">No labels</span>
                         ) : (
                           contactLabels.map((l) => <LabelChip key={l.id} label={l} />)
                         )}

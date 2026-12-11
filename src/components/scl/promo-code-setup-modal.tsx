@@ -93,7 +93,7 @@ export function PromoCodeSetupModal({
             <h2 className="text-sm font-semibold text-foreground">Set Promo Code</h2>
             <p className="text-[11px] text-muted-foreground mt-0.5">
               {isOneToOne
-                ? "Suggested from your promo details — this is the code your Template will use"
+                ? "Suggested from your promo details. This is the code your Template will use"
                 : "Suggested from your promo details, editable if you'd like something else"}
             </p>
           </div>
@@ -154,7 +154,7 @@ export function PromoCodeSetupModal({
                 <code className="font-mono text-foreground bg-muted border border-border rounded px-1">
                   {code.trim().toUpperCase() || "CODE"}-####
                 </code>{" "}
-                by default — only <strong className="text-foreground">####</strong> changes, filled
+                by default. Only <strong className="text-foreground">####</strong> changes, filled
                 with their initials. You can also replace a code with anything (e.g.{" "}
                 <span className="font-mono text-foreground">COOKIES2103</span>), as long as no other
                 active code uses it.

@@ -17,12 +17,12 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Log In — Aroma Abadi" },
+      { title: "Log In · Aroma Abadi" },
       {
         name: "description",
         content: "Log in to the Aroma Abadi workspace to manage customer WhatsApp conversations.",
       },
-      { property: "og:title", content: "Log In — Aroma Abadi" },
+      { property: "og:title", content: "Log In · Aroma Abadi" },
       { property: "og:description", content: "Access your Aroma Abadi workspace." },
     ],
   }),

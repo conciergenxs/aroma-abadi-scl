@@ -18,7 +18,7 @@ export const Route = createFileRoute("/referral/new")({
   beforeLoad: () => {
     if (LITE_MODE) throw redirect({ to: "/" });
   },
-  head: () => ({ meta: [{ title: "New Referral Season — Aroma Abadi" }] }),
+  head: () => ({ meta: [{ title: "New Referral Season · Aroma Abadi" }] }),
   component: NewSeasonPage,
 });
 

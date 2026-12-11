@@ -74,7 +74,7 @@ const ALL_CONDITIONS: PreviewCondition[] = [
     id: "ba",
     label: "BA Access",
     section: "Module Access",
-    effect: "Contacts shows customers only — the BA view and every BA record are closed.",
+    effect: "Contacts shows customers only. The BA view and every BA record are closed.",
     where: "/contacts?view=ba",
   },
   {

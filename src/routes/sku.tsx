@@ -58,7 +58,7 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/sku")({
   head: () => ({
     meta: [
-      { title: "SKU & Knowledge — Aroma Abadi" },
+      { title: "SKU & Knowledge · Aroma Abadi" },
       {
         name: "description",
         content:
@@ -1921,7 +1921,7 @@ function ModuleFormModal({
           </div>
           <label className="block">
             <span className="block text-xs text-muted-foreground mb-1">
-              Name — {lang === "id" ? "Bahasa Indonesia" : "English"}{" "}
+              Name ({lang === "id" ? "Bahasa Indonesia" : "English"}){" "}
               <span className="text-rose-500">*</span>
             </span>
             <input
@@ -2417,7 +2417,7 @@ function KnowledgeCardForm({
             </div>
             <label className="block">
               <span className="block text-xs text-muted-foreground mb-1">
-                Title — {isId ? "Bahasa Indonesia" : "English"}{" "}
+                Title ({isId ? "Bahasa Indonesia" : "English"}){" "}
                 <span className="text-rose-500">*</span>
               </span>
               <input
@@ -2429,7 +2429,7 @@ function KnowledgeCardForm({
             </label>
             <label className="block">
               <span className="block text-xs text-muted-foreground mb-1">
-                Subtitle — {isId ? "Bahasa Indonesia" : "English"}
+                Subtitle ({isId ? "Bahasa Indonesia" : "English"})
               </span>
               {/* Two rows tall and fixed there — newlines allowed, no resizing. */}
               <textarea
@@ -2450,7 +2450,7 @@ function KnowledgeCardForm({
           <div className="flex-1 min-w-0 p-4 flex flex-col">
             <div className="flex flex-1 min-h-0 flex-col">
               <span className="block text-xs text-muted-foreground mb-1">
-                Content — {isId ? "Bahasa Indonesia" : "English"}{" "}
+                Content ({isId ? "Bahasa Indonesia" : "English"}){" "}
                 <span className="text-rose-500">*</span>
               </span>
               {/* Remounted per language so the surface is seeded with that
@@ -2460,7 +2460,7 @@ function KnowledgeCardForm({
                 value={text}
                 onChange={setText}
                 placeholder={isId ? "Isi knowledge card..." : "Knowledge content..."}
-                ariaLabel={`Content — ${isId ? "Bahasa Indonesia" : "English"}`}
+                ariaLabel={`Content (${isId ? "Bahasa Indonesia" : "English"})`}
                 className="flex-1 min-h-[320px]"
               />
             </div>

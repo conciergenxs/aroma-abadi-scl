@@ -82,7 +82,7 @@ import { usePermission, usePreviewGate } from "@/components/scl/permission-previ
 const LABEL_PAGE_SIZE = 10;
 
 export const Route = createFileRoute("/inbox")({
-  head: () => ({ meta: [{ title: "Inbox — SCL" }] }),
+  head: () => ({ meta: [{ title: "Inbox · SCL" }] }),
   component: InboxPage,
 });
 
@@ -1246,17 +1246,17 @@ function InboxPage() {
                     <InfoRow
                       icon={<User2 className="h-3 w-3" />}
                       label="Gender"
-                      value={contact.gender ?? "—"}
+                      value={contact.gender ?? "Not set"}
                     />
                     <InfoRow
                       icon={<Briefcase className="h-3 w-3" />}
                       label="Position"
-                      value={baRecord?.position ?? "—"}
+                      value={baRecord?.position ?? "Not set"}
                     />
                     <InfoRow
                       icon={<MapPin className="h-3 w-3" />}
                       label="Leader"
-                      value={baRecord?.leader ?? "—"}
+                      value={baRecord?.leader ?? "Not set"}
                     />
                   </>
                 ) : (
@@ -1264,12 +1264,12 @@ function InboxPage() {
                     <InfoRow
                       icon={<ShoppingBag className="h-3 w-3" />}
                       label="Last Transaction"
-                      value={lastTransaction ? fmtDateEN(lastTransaction.date) : "—"}
+                      value={lastTransaction ? fmtDateEN(lastTransaction.date) : "No orders yet"}
                     />
                     <InfoRow
                       icon={<User2 className="h-3 w-3" />}
                       label="Gender"
-                      value={contact.gender ?? "—"}
+                      value={contact.gender ?? "Not set"}
                     />
                   </>
                 )}
@@ -1368,6 +1368,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/** The values that stand for "nothing recorded", so a row with no answer
+ *  stays quiet instead of reading as a real one. */
+const EMPTY_INFO_VALUES = new Set(["Not set", "Unassigned", "No orders yet", "Unknown"]);
+
 function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1.5 text-xs">
@@ -1376,7 +1380,7 @@ function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string;
         {label}
       </span>
       <span
-        className={`text-right truncate ${value === "—" || value === "Unassigned" ? "text-muted-foreground" : "text-foreground"}`}
+        className={`text-right truncate ${EMPTY_INFO_VALUES.has(value) ? "text-muted-foreground" : "text-foreground"}`}
       >
         {value}
       </span>

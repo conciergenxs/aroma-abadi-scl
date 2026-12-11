@@ -200,7 +200,7 @@ export function BoundedDateInput({
       />
       {willSnapTo && (
         <p className="px-0.5 text-[12px] font-medium text-amber-700">
-          Outside the data — snaps to {fmtDateWithYear(willSnapTo)}.
+          Outside the data, so it snaps to {fmtDateWithYear(willSnapTo)}.
         </p>
       )}
     </div>

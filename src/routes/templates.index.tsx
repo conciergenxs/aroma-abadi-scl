@@ -45,7 +45,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/scl/confirm-dialog";
 
 export const Route = createFileRoute("/templates/")({
-  head: () => ({ meta: [{ title: "Message Templates — SCL" }] }),
+  head: () => ({ meta: [{ title: "Message Templates · SCL" }] }),
   component: TemplatesPage,
 });
 
@@ -70,10 +70,10 @@ function useCategoryColor(categories: { name: string; color: TemplateTone }[]) {
  * not told it is still under review — it has been reviewed, and refused. */
 const LOCK_REASON: Record<Template["status"], string> = {
   Draft: "",
-  Pending: "Submitted to Meta — wording is locked while it is under review.",
-  Approved: "Approved templates are locked — Meta sends this exact wording.",
+  Pending: "Submitted to Meta. The wording is locked while it is under review.",
+  Approved: "Approved templates are locked. Meta sends this exact wording.",
   Rejected:
-    "Rejected by Meta — this version is locked. Create a new template with the wording fixed.",
+    "Rejected by Meta, and this version is locked. Create a new template with the wording fixed.",
 };
 
 const STATUS_OPTIONS = [
@@ -330,7 +330,7 @@ function TemplatesPage() {
                             {group.name}
                           </span>
                         ) : (
-                          <span className="text-[11px] text-muted-foreground">—</span>
+                          <span className="text-[11px] text-muted-foreground">Ungrouped</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -769,7 +769,7 @@ function TemplateDetailModal({ template, onClose }: { template: Template; onClos
                         {group.name}
                       </span>
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <span className="text-muted-foreground">Ungrouped</span>
                     )
                   }
                 />
@@ -837,7 +837,7 @@ function TemplateDetailModal({ template, onClose }: { template: Template; onClos
                 <ReadField label="Button Type" value="None" />
                 <ReadField
                   label="Buttons"
-                  value={<span className="text-muted-foreground">—</span>}
+                  value={<span className="text-muted-foreground">None</span>}
                 />
               </div>
             </DetailSection>
@@ -865,7 +865,7 @@ function TemplateDetailModal({ template, onClose }: { template: Template; onClos
                     <CheckCircle2 className="h-3.5 w-3.5" /> Approved
                   </div>
                   <div className="grid grid-cols-2 gap-3 text-[12px]">
-                    <ApprovalRow label="Review date" value={reviewDate ?? "—"} />
+                    <ApprovalRow label="Review date" value={reviewDate ?? "Not recorded"} />
                     <ApprovalRow label="Reviewer" value={reviewer} />
                   </div>
                 </div>
@@ -876,7 +876,7 @@ function TemplateDetailModal({ template, onClose }: { template: Template; onClos
                     <AlertTriangle className="h-3.5 w-3.5" /> Rejected
                   </div>
                   <div className="grid grid-cols-2 gap-3 text-[12px]">
-                    <ApprovalRow label="Rejected date" value={reviewDate ?? "—"} />
+                    <ApprovalRow label="Rejected date" value={reviewDate ?? "Not recorded"} />
                     <ApprovalRow label="Reviewer" value={reviewer} />
                   </div>
                   {template.rejectionReason && (
@@ -900,7 +900,7 @@ function TemplateDetailModal({ template, onClose }: { template: Template; onClos
               {template.status === "Draft" && (
                 <div className="rounded-lg border border-border bg-muted/40 p-4 flex items-center gap-2 text-[12px] text-foreground/70">
                   <FileText className="h-3.5 w-3.5" />
-                  Not submitted yet — finish editing and submit for review.
+                  Not submitted yet. Finish editing, then submit for review.
                 </div>
               )}
             </DetailSection>

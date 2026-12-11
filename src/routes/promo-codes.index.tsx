@@ -42,14 +42,14 @@ import {
 import { usePermission, usePreviewGate } from "@/components/scl/permission-preview";
 
 export const Route = createFileRoute("/promo-codes/")({
-  head: () => ({ meta: [{ title: "Promo Codes — Aroma Abadi" }] }),
+  head: () => ({ meta: [{ title: "Promo Codes · Aroma Abadi" }] }),
   component: PromoCodesPage,
 });
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function formatDate(iso: string) {
-  if (!iso) return "—";
+  if (!iso) return "Not set";
   return fmtDateEN(iso);
 }
 
@@ -456,7 +456,7 @@ function PromoCodesPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-[12px] text-muted-foreground whitespace-nowrap">
-                      {formatDate(promo.startDate)} — {formatDate(promo.endDate)}
+                      {formatDate(promo.startDate)} to {formatDate(promo.endDate)}
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={getPromoStatus(promo)} />
@@ -493,7 +493,7 @@ function PromoCodesPage() {
                             promoStore.setActivation(promo.id, next);
                             toast.success(
                               next === "inactive"
-                                ? `"${promo.name}" deactivated — the code stops working now`
+                                ? `"${promo.name}" deactivated. The code stops working now.`
                                 : `"${promo.name}" is active again`,
                             );
                           }}

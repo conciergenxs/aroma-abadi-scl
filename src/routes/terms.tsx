@@ -4,7 +4,7 @@ import { LegalDocument, type Clause } from "@/components/scl/legal-page";
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
-      { title: "Terms of Service — Aroma Abadi" },
+      { title: "Terms of Service · Aroma Abadi" },
       {
         name: "description",
         content:
@@ -35,7 +35,7 @@ const CLAUSES: Clause[] = [
   },
   {
     heading: "Beauty Advisor accounts",
-    lead: "A Beauty Advisor has an LMS login, not a workspace account — the two are separate systems.",
+    lead: "A Beauty Advisor has an LMS login, not a workspace account. The two are separate systems.",
     body: [
       "Beauty Advisors log in to the Aroma Abadi LMS with their WhatsApp number and a generated password. That account gives them training content and their own records. It does not give them access to ARMA, and a Beauty Advisor never appears in User Management.",
       "Workspace members with the right permission can see a Beauty Advisor's record, reveal their LMS password and reset it. Treat those credentials as you would your own: reveal one only when you need it, and never pass it on outside the people who manage that Advisor.",
@@ -79,7 +79,7 @@ const CLAUSES: Clause[] = [
     heading: "Questions about these terms",
     lead: "Ask the administrator who manages your workspace.",
     body: [
-      "Any question about these terms — what a clause covers, how a decision was reached, or a change you think is needed — goes to the Super Admin of your workspace, who will raise it with Aroma Abadi.",
+      "Any question about these terms goes to the Super Admin of your workspace, who will raise it with Aroma Abadi. That covers what a clause means, how a decision was reached, or a change you think is needed.",
       "Indonesian law governs these terms.",
     ],
   },

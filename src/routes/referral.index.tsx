@@ -25,7 +25,7 @@ export const Route = createFileRoute("/referral/")({
   beforeLoad: () => {
     if (LITE_MODE) throw redirect({ to: "/" });
   },
-  head: () => ({ meta: [{ title: "Referral — Aroma Abadi" }] }),
+  head: () => ({ meta: [{ title: "Referral · Aroma Abadi" }] }),
   component: ReferralPage,
 });
 
@@ -56,7 +56,7 @@ function ReferralPage() {
   return (
     <AppShell
       title="Referral"
-      subtitle="Every customer has a permanent referral code — seasons decide when it works and what it gives"
+      subtitle="Every customer has a permanent referral code. Seasons decide when it works and what it gives"
     >
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-1 border-b border-border">
@@ -154,7 +154,7 @@ function OngoingCard({ season, onDelete }: { season: ReferralSeason; onDelete: (
             <SeasonStatusBadge status="active" />
           </div>
           <div className="mt-1 text-[12px] text-muted-foreground">
-            {fmtDateEN(season.startDate)} — {fmtDateEN(season.endDate)}
+            {fmtDateEN(season.startDate)} to {fmtDateEN(season.endDate)}
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -260,7 +260,7 @@ function SeasonTable({
                 >
                   <td className="px-5 py-2.5 text-[13px] font-medium text-foreground">{s.name}</td>
                   <td className="px-5 py-2.5 text-[12px] text-muted-foreground whitespace-nowrap">
-                    {fmtDateEN(s.startDate)} — {fmtDateEN(s.endDate)}
+                    {fmtDateEN(s.startDate)} to {fmtDateEN(s.endDate)}
                   </td>
                   <td className="px-5 py-2.5 text-[12px] max-w-[280px] xl:max-w-[520px]">
                     {describePromoRule(s.rule)}

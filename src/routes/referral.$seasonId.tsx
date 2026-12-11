@@ -18,7 +18,7 @@ export const Route = createFileRoute("/referral/$seasonId")({
   beforeLoad: () => {
     if (LITE_MODE) throw redirect({ to: "/" });
   },
-  head: () => ({ meta: [{ title: "Referral Season — Aroma Abadi" }] }),
+  head: () => ({ meta: [{ title: "Referral Season · Aroma Abadi" }] }),
   component: SeasonReportPage,
 });
 
@@ -96,7 +96,7 @@ function SeasonReportPage() {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-1">
             <MetaField label="Period">
-              {fmtDateEN(season.startDate)} — {fmtDateEN(season.endDate)}
+              {fmtDateEN(season.startDate)} to {fmtDateEN(season.endDate)}
             </MetaField>
             <MetaField label="Code Used">The referrer's own permanent code</MetaField>
             <MetaField label="Created">{fmtDateEN(season.createdAt)}</MetaField>

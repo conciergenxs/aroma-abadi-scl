@@ -16,7 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Users, Eye, Repeat, ChevronDown, ExternalLink, Phone } from "lucide-react";
 
 export const Route = createFileRoute("/broadcasts/$broadcastId")({
-  head: () => ({ meta: [{ title: "Broadcast — SCL" }] }),
+  head: () => ({ meta: [{ title: "Broadcast · SCL" }] }),
   component: BroadcastDetailPage,
 });
 
@@ -163,7 +163,7 @@ function BroadcastDetails({ broadcast }: { broadcast: Broadcast }) {
               )}
             </ReadField>
             <ReadField label="Broadcast Name">{broadcast.name}</ReadField>
-            <ReadField label="Broadcast Time">{broadcast.sentAt || "—"}</ReadField>
+            <ReadField label="Broadcast Time">{broadcast.sentAt || "Not sent"}</ReadField>
             <ReadField label="Send Mode">
               {broadcast.sendMode === "recurring"
                 ? "Recurring"
@@ -174,7 +174,7 @@ function BroadcastDetails({ broadcast }: { broadcast: Broadcast }) {
             {broadcast.sendMode === "schedule" && (
               <ReadField label="Scheduled For">
                 {[broadcast.scheduleDate, broadcast.scheduleTime].filter(Boolean).join(" · ") ||
-                  "—"}
+                  "Not scheduled"}
               </ReadField>
             )}
             {broadcast.recurrence && (
@@ -182,15 +182,17 @@ function BroadcastDetails({ broadcast }: { broadcast: Broadcast }) {
                 <ReadField label="Repeats">
                   {broadcast.recurrence.summary} at {broadcast.recurrence.time}
                 </ReadField>
-                <ReadField label="Next Send">{broadcast.recurrence.nextRunAt ?? "—"}</ReadField>
+                <ReadField label="Next Send">
+                  {broadcast.recurrence.nextRunAt ?? "Not scheduled"}
+                </ReadField>
                 <ReadField label="Series Started">{broadcast.recurrence.startDate}</ReadField>
                 <ReadField label="Series Ends">
                   {broadcast.recurrence.endDate ?? "No end date"}
                 </ReadField>
               </>
             )}
-            <ReadField label="Created By">{broadcast.createdBy ?? "—"}</ReadField>
-            <ReadField label="Created Date">{broadcast.createdAt ?? "—"}</ReadField>
+            <ReadField label="Created By">{broadcast.createdBy ?? "Unknown"}</ReadField>
+            <ReadField label="Created Date">{broadcast.createdAt ?? "Not recorded"}</ReadField>
           </ReadGrid>
         </Section>
 
@@ -229,8 +231,8 @@ function BroadcastDetails({ broadcast }: { broadcast: Broadcast }) {
                   className="font-mono font-semibold text-primary hover:underline"
                 >
                   {promo.code}
-                </Link>{" "}
-                code — the last four characters are their initials.
+                </Link>
+                code. The last four characters are their initials.
               </p>
             )}
             <div className="rounded-lg border border-border overflow-hidden">

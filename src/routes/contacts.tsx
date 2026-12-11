@@ -75,7 +75,7 @@ import { usePermission, usePreviewGate } from "@/components/scl/permission-previ
 import { Toggle } from "@/components/scl/toggle";
 
 export const Route = createFileRoute("/contacts")({
-  head: () => ({ meta: [{ title: "Contacts — SCL" }] }),
+  head: () => ({ meta: [{ title: "Contacts · SCL" }] }),
   // ?view=ba opens the BA Contacts view, so a link can land on it.
   validateSearch: (search: Record<string, unknown>): { audience?: string; view?: string } => ({
     ...(typeof search.audience === "string" ? { audience: search.audience } : {}),
@@ -771,8 +771,8 @@ function ContactsPage() {
           selectedBaCount > 0
             ? `They'll move to Recently Deleted in Settings → Data Management, where you can restore them. ${
                 selectedBaCount === 1
-                  ? "One of them is a Beauty Advisor — their LMS account is separate and keeps working."
-                  : `${selectedBaCount} of them are Beauty Advisors — their LMS accounts are separate and keep working.`
+                  ? "One of them is a Beauty Advisor. Their LMS account is separate and keeps working."
+                  : `${selectedBaCount} of them are Beauty Advisors. Their LMS accounts are separate and keep working.`
               }`
             : "They'll move to Recently Deleted in Settings → Data Management, where you can restore them."
         }
@@ -1054,7 +1054,7 @@ function ContactsTable({
                     <span className="font-medium text-foreground">{c.name}</span>
                     {!isBA(c) && isNewMember(c) && (
                       <span
-                        title={`Joined ${memberAgeLabel(c)} — new for their first ${NEW_MEMBER_DAYS} days`}
+                        title={`Joined ${memberAgeLabel(c)}. New for their first ${NEW_MEMBER_DAYS} days.`}
                         className="inline-flex items-center rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium leading-none text-emerald-700"
                       >
                         New Member
@@ -1064,7 +1064,9 @@ function ContactsTable({
                 </td>
                 {showGender && (
                   <td className={tdCls}>
-                    {c.gender ?? ba?.gender ?? <span className="text-muted-foreground">—</span>}
+                    {c.gender ?? ba?.gender ?? (
+                      <span className="text-muted-foreground">Not set</span>
+                    )}
                   </td>
                 )}
                 <td className={`${tdCls} text-muted-foreground tabular-nums`}>
@@ -1080,7 +1082,7 @@ function ContactsTable({
                         {fmtNum(c.pointBalance)} pts
                       </span>
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <span className="text-muted-foreground tabular-nums">0 pts</span>
                     )}
                   </td>
                 )}
@@ -1095,7 +1097,7 @@ function ContactsTable({
                             <div className="text-muted-foreground">{fmtDateEN(tx.date)}</div>
                           </div>
                         ) : (
-                          <span className="text-muted-foreground">—</span>
+                          <span className="text-muted-foreground">No orders yet</span>
                         )}
                       </td>
                     );
@@ -1108,12 +1110,14 @@ function ContactsTable({
                       <>
                         {showCity && (
                           <td className={tdCls}>
-                            {city ?? <span className="text-muted-foreground">—</span>}
+                            {city ?? <span className="text-muted-foreground">Not set</span>}
                           </td>
                         )}
                         {showProvince && (
                           <td className={tdCls}>
-                            {provinceOf(city) ?? <span className="text-muted-foreground">—</span>}
+                            {provinceOf(city) ?? (
+                              <span className="text-muted-foreground">Unknown</span>
+                            )}
                           </td>
                         )}
                       </>
@@ -1131,7 +1135,7 @@ function ContactsTable({
                         )}
                       </span>
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <span className="text-muted-foreground">Not recorded</span>
                     )}
                   </td>
                 )}
@@ -1140,18 +1144,18 @@ function ContactsTable({
                     {ba?.brandIds?.length ? (
                       ba.brandIds.map(brandName).join(", ")
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <span className="text-muted-foreground">None</span>
                     )}
                   </td>
                 )}
                 {showBaGender && (
                   <td className={tdCls}>
-                    {ba?.gender ?? <span className="text-muted-foreground">—</span>}
+                    {ba?.gender ?? <span className="text-muted-foreground">Not set</span>}
                   </td>
                 )}
                 {showBaPosition && (
                   <td className={tdCls}>
-                    {ba?.position ?? <span className="text-muted-foreground">—</span>}
+                    {ba?.position ?? <span className="text-muted-foreground">Not set</span>}
                   </td>
                 )}
                 {showBaPassword && (
@@ -1193,7 +1197,7 @@ function ContactsTable({
                         )}
                       </div>
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <span className="text-muted-foreground">Not a BA</span>
                     )}
                   </td>
                 )}
@@ -1251,7 +1255,7 @@ function renderPropertyCell(
                 +{extra}
               </span>
             )}
-            {ids.length === 0 && <span className="text-[11px] text-muted-foreground">—</span>}
+            {ids.length === 0 && <span className="text-[11px] text-muted-foreground">None</span>}
           </div>
         );
       })();
@@ -1271,7 +1275,7 @@ function renderPropertyCell(
                 +{extra}
               </span>
             )}
-            {ids.length === 0 && <span className="text-[11px] text-muted-foreground">—</span>}
+            {ids.length === 0 && <span className="text-[11px] text-muted-foreground">None</span>}
           </div>
         );
       })();
@@ -1301,7 +1305,7 @@ function renderPropertyCell(
         </span>
       );
     default:
-      return <span className="text-[11px] text-muted-foreground">—</span>;
+      return <span className="text-[11px] text-muted-foreground">Not set</span>;
   }
 }
 
@@ -1340,7 +1344,7 @@ function FilterPropertiesModal({
     setResetOpen(false);
     toast.success(
       custom.length
-        ? `Properties reset — ${custom.length} custom ${custom.length === 1 ? "property" : "properties"} hidden`
+        ? `Properties reset. ${custom.length} custom ${custom.length === 1 ? "property" : "properties"} hidden.`
         : "Properties reset to default",
     );
   };

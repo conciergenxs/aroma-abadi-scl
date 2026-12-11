@@ -73,7 +73,7 @@ const MOCK_NOTIFS: MockNotif[] = [
   },
   {
     id: "n2",
-    title: "New transaction — INV-2024-0089",
+    title: "New transaction INV-2024-0089",
     body: "Putri Anggraini just checked out Velvet Rouge Shade 03 · Rp 485.000",
     time: "15 minutes ago",
     icon: ShoppingBag,
@@ -100,7 +100,7 @@ const MOCK_NOTIFS: MockNotif[] = [
   },
   {
     id: "n5",
-    title: "New transaction — INV-2024-0088",
+    title: "New transaction INV-2024-0088",
     body: "Bayu Hartanto checked out Glow Serum (3 pcs) + Vitamin C Serum · Rp 1.240.000",
     time: "3 hours ago",
     icon: ShoppingBag,

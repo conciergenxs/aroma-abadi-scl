@@ -7,7 +7,7 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/invite/set-password")({
   head: () => ({
     meta: [
-      { title: "Set your password — Aroma Abadi" },
+      { title: "Set your password · Aroma Abadi" },
       { name: "description", content: "Finish setting up your Aroma Abadi workspace account." },
     ],
   }),

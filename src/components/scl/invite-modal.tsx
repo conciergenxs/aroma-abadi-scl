@@ -108,7 +108,7 @@ function WhatsAppTab({ onClose }: { onClose: () => void }) {
         <p className="text-xs text-muted-foreground">
           Invitation sent to <span className="text-foreground font-medium">{phone}</span> via
           WhatsApp, as <span className="text-foreground font-medium">{role}</span>. The link below
-          is what they'd receive — opening it lets them set a password and land on the log in page.
+          is what they'd receive. Opening it lets them set a password and land on the log in page.
         </p>
         <Field label="Invite link">
           <div className="flex gap-2">
@@ -147,7 +147,7 @@ function WhatsAppTab({ onClose }: { onClose: () => void }) {
       </Field>
       <Field
         label="Role"
-        hint="Set in Roles & Permissions — this is what they'll be assigned on joining."
+        hint="Set in Roles & Permissions. This is what they'll be assigned on joining."
       >
         {/* The workspace's own roles — Super Admin isn't offered here, since it
             is held by the owner rather than handed out in an invite. */}

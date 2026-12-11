@@ -13,7 +13,7 @@ import {
 } from "@/components/scl/promo-form-fields";
 
 export const Route = createFileRoute("/promo-codes/edit/$promoId")({
-  head: () => ({ meta: [{ title: "Edit Promo Code — SCL" }] }),
+  head: () => ({ meta: [{ title: "Edit Promo Code · SCL" }] }),
   component: EditPromoCodePage,
 });
 
@@ -55,7 +55,7 @@ function EditPromoCodePage() {
   // would be a thing the buttons say rather than a thing that holds.
   if (getPromoStatus(promo) === "active") {
     return (
-      <AppShell backTo={detailPath} title={`Edit — ${promo.code}`}>
+      <AppShell backTo={detailPath} title={`Edit ${promo.code}`}>
         <div className="mx-auto mt-10 max-w-md rounded-xl border border-border bg-card/60 p-6 text-center">
           <h2 className="text-base font-semibold">Deactivate before editing</h2>
           <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
@@ -101,7 +101,7 @@ function EditPromoCodePage() {
   };
 
   return (
-    <AppShell backTo={detailPath} title={`Edit — ${promo.code}`} noPadding>
+    <AppShell backTo={detailPath} title={`Edit ${promo.code}`} noPadding>
       <div className="min-h-full flex flex-col">
         <div className="flex-1 p-6 pb-[60px]">
           <PromoFormFields form={form} setForm={setForm} />

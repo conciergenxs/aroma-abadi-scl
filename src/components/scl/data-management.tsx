@@ -708,7 +708,7 @@ function RecentlyDeletedContactsPage() {
                       </td>
                     ))}
                     <td className="px-3 py-3 text-xs text-muted-foreground whitespace-nowrap">
-                      {c.deletedAt ? fmtDate(c.deletedAt) : "—"}
+                      {c.deletedAt ? fmtDate(c.deletedAt) : "Not recorded"}
                     </td>
                     <td className="px-3 py-3 text-left whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
@@ -778,8 +778,8 @@ function RecentlyDeletedContactsPage() {
                 <>
                   {" "}
                   {selectedBaCount === 1
-                    ? "One of them is a Beauty Advisor — their LMS account is separate and keeps working."
-                    : `${selectedBaCount} of them are Beauty Advisors — their LMS accounts are separate and keep working.`}
+                    ? "One of them is a Beauty Advisor. Their LMS account is separate and keeps working."
+                    : `${selectedBaCount} of them are Beauty Advisors. Their LMS accounts are separate and keep working.`}
                 </>
               )}
             </div>
@@ -824,7 +824,7 @@ function renderContactCell(
               +{extra}
             </span>
           )}
-          {ids.length === 0 && <span className="text-[11px] text-muted-foreground">—</span>}
+          {ids.length === 0 && <span className="text-[11px] text-muted-foreground">None</span>}
         </div>
       );
     }
@@ -843,7 +843,7 @@ function renderContactCell(
               +{extra}
             </span>
           )}
-          {ids.length === 0 && <span className="text-[11px] text-muted-foreground">—</span>}
+          {ids.length === 0 && <span className="text-[11px] text-muted-foreground">None</span>}
         </div>
       );
     }
@@ -852,7 +852,7 @@ function renderContactCell(
     case "status":
       return <span className="text-xs text-muted-foreground">{c.status}</span>;
     default:
-      return <span className="text-[11px] text-muted-foreground">—</span>;
+      return <span className="text-[11px] text-muted-foreground">Not set</span>;
   }
 }
 function Modal({

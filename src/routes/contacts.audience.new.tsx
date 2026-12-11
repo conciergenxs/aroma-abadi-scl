@@ -18,7 +18,7 @@ const ORIGINS: Record<AudienceOrigin, { path: "/contacts" | "/broadcasts/new"; l
 };
 
 export const Route = createFileRoute("/contacts/audience/new")({
-  head: () => ({ meta: [{ title: "New Audience — SCL" }] }),
+  head: () => ({ meta: [{ title: "New Audience · SCL" }] }),
   validateSearch: (search: Record<string, unknown>): { from?: AudienceOrigin } =>
     search.from === "broadcast" ? { from: "broadcast" } : {},
   component: NewAudiencePage,

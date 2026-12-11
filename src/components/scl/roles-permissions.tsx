@@ -437,7 +437,7 @@ const SEED_ROLES: Role[] = [
   {
     id: "r-trainer",
     name: "Trainer",
-    description: "Keeps the knowledge current — modules and cards — and teaches from it.",
+    description: "Keeps the knowledge current, modules and cards alike, and teaches from it.",
     state: buildStateForRole("Trainer"),
   },
   {
@@ -1165,14 +1165,16 @@ function PreviewStep({
               Role Name
             </div>
             <div className="text-sm font-medium">
-              {name || <span className="text-muted-foreground">—</span>}
+              {name || <span className="text-muted-foreground">Unnamed role</span>}
             </div>
           </div>
           <div>
             <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground/60 mb-1">
               Description
             </div>
-            <div className="text-sm text-muted-foreground">{description || "—"}</div>
+            <div className="text-sm text-muted-foreground">
+              {description || "No description yet"}
+            </div>
           </div>
         </div>
       </SectionCard>

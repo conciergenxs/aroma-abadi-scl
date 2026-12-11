@@ -244,8 +244,8 @@ export function PromoFormFields({
           is whatever Broadcast sends, and each code works once. */}
       {form.usageType === "one-to-one" ? (
         <div className="rounded-md border border-border bg-muted/30 px-3 py-2.5 text-[12px] text-muted-foreground animate-fade-in">
-          <span className="font-medium text-foreground">Recipients are chosen in Broadcast</span> —
-          each one gets their own single-use code.
+          <span className="font-medium text-foreground">Recipients are chosen in Broadcast.</span>{" "}
+          Each one gets their own single-use code.
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 stagger animate-fade-in">

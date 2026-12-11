@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/sku-detail/$skuId")({
-  head: () => ({ meta: [{ title: "SKU Details — Aroma Abadi" }] }),
+  head: () => ({ meta: [{ title: "SKU Details · Aroma Abadi" }] }),
   component: SkuDetailPage,
 });
 

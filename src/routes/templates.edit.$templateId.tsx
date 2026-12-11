@@ -4,7 +4,7 @@ import { canEditTemplate, useTemplatesStore } from "@/components/scl/templates-s
 import { TemplateForm } from "./templates.new";
 
 export const Route = createFileRoute("/templates/edit/$templateId")({
-  head: () => ({ meta: [{ title: "Edit Template — SCL" }] }),
+  head: () => ({ meta: [{ title: "Edit Template · SCL" }] }),
   component: EditTemplatePage,
 });
 
@@ -45,7 +45,7 @@ function EditTemplatePage() {
     return (
       <Notice
         title={`This template is ${template.status.toLowerCase()}`}
-        body="Only drafts can be edited — once a template has gone to Meta its wording is locked. Duplicate it to start a new version."
+        body="Only drafts can be edited. Once a template has gone to Meta its wording is locked, so duplicate it to start a new version."
       />
     );
   }

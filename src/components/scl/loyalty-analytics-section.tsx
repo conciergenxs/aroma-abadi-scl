@@ -972,7 +972,7 @@ export function CrmLoyaltyAnalytics() {
               icon={Wallet}
               label="Outstanding Points"
               value={fmtNum(points.outstanding)}
-              info="Points not yet redeemed — cumulative, never resets."
+              info="Points not yet redeemed. Cumulative, so it never resets."
             />
             <MetricStat
               icon={Percent}

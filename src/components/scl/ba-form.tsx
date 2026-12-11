@@ -325,7 +325,7 @@ function SearchableSelect({
           ))}
           {filtered.length === 0 && (
             <li className="px-3 py-2 text-sm text-muted-foreground">
-              Not found — type to add manually
+              Not found. Type to add manually
             </li>
           )}
         </ul>

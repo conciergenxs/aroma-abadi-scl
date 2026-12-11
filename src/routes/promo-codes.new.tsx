@@ -15,7 +15,7 @@ import {
 import { PromoCodeSetupModal } from "@/components/scl/promo-code-setup-modal";
 
 export const Route = createFileRoute("/promo-codes/new")({
-  head: () => ({ meta: [{ title: "New Promo Code — SCL" }] }),
+  head: () => ({ meta: [{ title: "New Promo Code · SCL" }] }),
   component: NewPromoCodePage,
 });
 
@@ -42,7 +42,7 @@ function SuccessView({
         <code className="font-mono font-semibold text-foreground bg-primary/10 border border-primary/20 rounded px-1.5 py-0.5">
           {promo.code}
         </code>{" "}
-        — {promo.name} is ready to use.
+        for {promo.name} is ready to use.
       </p>
       <div className="mt-6 flex items-center justify-center gap-3 animate-fade-in">
         <button

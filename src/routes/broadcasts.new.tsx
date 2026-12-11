@@ -44,7 +44,7 @@ import { useWorkspaceTimeZone } from "@/components/scl/session-store";
 import { useEscapeKey } from "@/lib/use-escape-key";
 
 export const Route = createFileRoute("/broadcasts/new")({
-  head: () => ({ meta: [{ title: "Create Broadcast — SCL" }] }),
+  head: () => ({ meta: [{ title: "Create Broadcast · SCL" }] }),
   component: CreateBroadcastPage,
 });
 
@@ -209,7 +209,7 @@ function CreateBroadcastPage() {
       ? audienceSummary.listNames.length > 0
         ? `${audienceSummary.listNames.join(", ")} · ${fmtNum(reach)}`
         : `Custom filter (${audienceSummary.conditionCount} condition${audienceSummary.conditionCount === 1 ? "" : "s"})`
-      : "—";
+      : "No audience yet";
 
     const status: Broadcast["status"] =
       kind === "draft" ? "Draft" : kind === "schedule" ? "Scheduled" : "Sent";
@@ -235,7 +235,7 @@ function CreateBroadcastPage() {
           ? `Today · ${nowLabel}`
           : status === "Scheduled"
             ? `${scheduleDate} · ${scheduleTime}`
-            : "—",
+            : "Not sent",
       sentAtDate: status === "Sent" ? now.toISOString().slice(0, 10) : undefined,
       status,
       channelId,
@@ -294,7 +294,7 @@ function CreateBroadcastPage() {
         ? "Draft saved"
         : kind === "schedule"
           ? isRecurring
-            ? `Recurring broadcast started — ${repeatSummary(repeat, scheduleDate)} at ${scheduleTime}`
+            ? `Recurring broadcast started. ${repeatSummary(repeat, scheduleDate)} at ${scheduleTime}.`
             : `Broadcast scheduled for ${scheduleDate} ${scheduleTime}`
           : "Broadcast sent";
     toast.success(label);
@@ -428,7 +428,7 @@ function CreateBroadcastPage() {
           ? // Conditions narrow an audience but can't produce one on their own
             // yet — without a list there is nobody to send to.
             conditions.length > 0
-            ? "Conditions refine an audience — pick at least one list to send to"
+            ? "Conditions refine an audience. Pick at least one list to send to."
             : "Choose who this goes to"
           : sendMode === "schedule" && (!scheduleDate || !scheduleTime)
             ? "Set the date and time to send"
@@ -468,7 +468,7 @@ function CreateBroadcastPage() {
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Winter Drop — VIP Early Access"
+                placeholder="e.g. Winter Drop: VIP Early Access"
                 className="w-full h-10 rounded-md border border-border bg-background/40 px-3 text-[13px] focus:outline-none focus:ring-1 focus:ring-primary/40"
               />
             </Field>
@@ -734,7 +734,7 @@ function CreateBroadcastPage() {
                                 type="button"
                                 disabled={spent}
                                 title={
-                                  spent ? "This promo ended — it can't be sent out" : undefined
+                                  spent ? "This promo ended, so it can't be sent out" : undefined
                                 }
                                 onClick={() => insertPromo(p.code)}
                                 className="w-full text-left px-3 py-2 text-[12px] hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors flex items-center gap-2"

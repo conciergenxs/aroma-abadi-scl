@@ -9,7 +9,7 @@ import { useTransactionsStore } from "@/components/scl/transactions-store";
 import { AudienceContactPicker } from "@/components/scl/audience-contact-picker";
 
 export const Route = createFileRoute("/contacts/audience/add/$audienceId")({
-  head: () => ({ meta: [{ title: "Add Contacts — SCL" }] }),
+  head: () => ({ meta: [{ title: "Add Contacts · SCL" }] }),
   component: AddToAudiencePage,
 });
 

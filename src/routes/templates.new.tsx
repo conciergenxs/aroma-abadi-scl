@@ -36,7 +36,7 @@ import {
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/templates/new")({
-  head: () => ({ meta: [{ title: "Create New Template — SCL" }] }),
+  head: () => ({ meta: [{ title: "Create New Template · SCL" }] }),
   component: () => <TemplateForm />,
 });
 
@@ -273,7 +273,7 @@ export function TemplateForm({ existing }: { existing?: Template }) {
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Winter Drop — VIP Early Access"
+                placeholder="e.g. Winter Drop: VIP Early Access"
                 className="w-full h-10 rounded-md border border-border bg-white px-3 text-[13px] focus:outline-none focus:ring-1 focus:ring-primary/40"
               />
             </Field>

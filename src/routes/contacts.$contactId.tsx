@@ -99,7 +99,7 @@ const SYSTEM_KEYS = new Set([
 const LABEL_COLORS: LabelColor[] = ["indigo", "pink", "emerald", "amber", "sky", "violet", "slate"];
 
 export const Route = createFileRoute("/contacts/$contactId")({
-  head: () => ({ meta: [{ title: "Contact — SCL" }] }),
+  head: () => ({ meta: [{ title: "Contact · SCL" }] }),
   component: ContactDetailPage,
 });
 
@@ -521,7 +521,7 @@ function ContactDetailPage() {
                       className="w-[128px]"
                       onCommit={setDateFrom}
                     />
-                    <span className="text-[12px] text-muted-foreground">—</span>
+                    <span className="text-[12px] text-muted-foreground">to</span>
                     <BoundedDateInput
                       value={dateTo}
                       min={dateFrom || ledgerBounds.start}
@@ -675,7 +675,7 @@ function InlineText({
       onClick={() => setEditing(true)}
       className={`w-full text-left truncate rounded-md px-2 py-1 border border-transparent hover:bg-white hover:border-white/10 ${className}`}
     >
-      {value || <span className="text-muted-foreground">{placeholder ?? "—"}</span>}
+      {value || <span className="text-muted-foreground">{placeholder ?? "Not set"}</span>}
     </button>
   );
 }
@@ -1242,7 +1242,7 @@ function RedeemedTab({
                 </div>
                 <div className="mt-1.5 flex items-center gap-2">
                   <code className="font-mono text-[14px] font-semibold tracking-wider text-foreground bg-primary/10 border border-primary/20 rounded px-2 py-0.5">
-                    {referralCode ?? "—"}
+                    {referralCode ?? "None yet"}
                   </code>
                   {referralCode && (
                     <button
@@ -1381,12 +1381,12 @@ function RedeemedTab({
                             {txById
                               .get(r.transactionId)
                               ?.items.map((i) => `${i.qty}× ${i.skuName}`)
-                              .join(", ") ?? "—"}
+                              .join(", ") ?? "Not recorded"}
                           </td>
                           <td className="px-4 py-3 text-left text-xs whitespace-nowrap">
                             {txById.has(r.transactionId)
                               ? formatIDR(txById.get(r.transactionId)?.total ?? 0)
-                              : "—"}
+                              : "Not recorded"}
                           </td>
                           <td className="px-4 py-3 text-left text-xs font-medium text-foreground">
                             {benefitFor(r.promoRule, r.discountValue)}
@@ -1525,7 +1525,7 @@ function RightPanel({
           <div className="space-y-2.5">
             <FieldRow icon={<User2 className="h-3.5 w-3.5" />} label="Leader">
               <div className="flex items-center gap-1.5 px-2 py-1">
-                <span className="text-xs text-foreground/90">{baRecord.leader || "—"}</span>
+                <span className="text-xs text-foreground/90">{baRecord.leader || "Not set"}</span>
                 <button
                   type="button"
                   onClick={() => baEditGate.allowed && setMovingLeader(true)}
@@ -2030,7 +2030,7 @@ function PropertyField({
                 onChange={(e) => onChange(e.target.value)}
                 className={inputCls}
               >
-                <option value="">—</option>
+                <option value="">Not set</option>
                 {(property.options ?? []).map((o) => (
                   <option key={o} value={o}>
                     {o}
@@ -2482,8 +2482,8 @@ function sameValue(a: unknown, b: unknown): boolean {
 }
 
 function displayValue(v: unknown): string {
-  if (v == null || v === "") return "—";
+  if (v == null || v === "") return "Not set";
   if (typeof v === "boolean") return v ? "Yes" : "No";
-  if (Array.isArray(v)) return v.length === 0 ? "—" : v.join(", ");
+  if (Array.isArray(v)) return v.length === 0 ? "None" : v.join(", ");
   return String(v);
 }

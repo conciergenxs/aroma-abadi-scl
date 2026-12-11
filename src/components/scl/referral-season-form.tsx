@@ -90,13 +90,13 @@ export function SeasonFormFields({
         <div className="rounded-md border border-border bg-muted/30 px-3 py-2.5 text-[12px] text-muted-foreground animate-fade-in">
           {ended ? (
             <>
-              <span className="font-medium text-foreground">This season has ended</span> — it's kept
+              <span className="font-medium text-foreground">This season has ended.</span> It is kept
               as a record and can no longer be changed.
             </>
           ) : (
             <>
-              <span className="font-medium text-foreground">This season has already started</span> —
-              only its end date and notes can still change.
+              <span className="font-medium text-foreground">This season has already started.</span>{" "}
+              Only its end date and notes can still change.
             </>
           )}
         </div>
@@ -109,7 +109,7 @@ export function SeasonFormFields({
           value={form.name}
           disabled={started}
           onChange={(e) => set("name", e.target.value)}
-          placeholder="e.g. Beauty Club Referral — Q3"
+          placeholder="e.g. Beauty Club Referral Q3"
           className={started ? lockedCls : inputCls}
         />
       </div>
@@ -151,13 +151,13 @@ export function SeasonFormFields({
               {describePromoRule(form.rule)}
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              Locked — referrals already made under this season were promised this reward.
+              Locked. Referrals already made under this season were promised this reward.
             </p>
           </div>
         ) : (
           <>
             <p className="mb-2 text-[12px] text-muted-foreground">
-              No code to set — customers share their own permanent referral code. This rule applies
+              No code to set. Customers share their own permanent referral code. This rule applies
               to every referral while the season runs.
             </p>
             <PromoRuleBuilder rule={form.rule} onChange={(r) => set("rule", r)} />

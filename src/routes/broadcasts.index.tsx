@@ -35,7 +35,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/broadcasts/")({
-  head: () => ({ meta: [{ title: "Broadcasts — SCL" }] }),
+  head: () => ({ meta: [{ title: "Broadcasts · SCL" }] }),
   component: BroadcastListPage,
 });
 
@@ -115,14 +115,14 @@ function BroadcastListPage() {
     return [
       {
         l: "Delivery Rate",
-        v: totalReach ? fmtPctDec(totalDelivered / totalReach) : "—",
+        v: totalReach ? fmtPctDec(totalDelivered / totalReach) : "No sends yet",
         period: "Lifetime",
         icon: CheckCheck,
         hint: "Rate of broadcast messages received by contacts (Reach ÷ Sent). Measured across every broadcast ever sent.",
       },
       {
         l: "Read Rate",
-        v: totalDelivered ? fmtPctDec(totalRead / totalDelivered) : "—",
+        v: totalDelivered ? fmtPctDec(totalRead / totalDelivered) : "No deliveries yet",
         period: "Lifetime",
         icon: Eye,
         hint: "Rate of broadcast messages read by contacts. Measured across every broadcast ever sent.",
@@ -171,7 +171,7 @@ function BroadcastListPage() {
     }
     if (blocked.length > 0) {
       toast.error(
-        `${blocked.length} recurring broadcast${blocked.length === 1 ? " was" : "s were"} skipped — deactivate ${blocked.length === 1 ? "it" : "them"} first.`,
+        `${blocked.length} recurring broadcast${blocked.length === 1 ? " was" : "s were"} skipped. Deactivate ${blocked.length === 1 ? "it" : "them"} first.`,
       );
     }
     setSelected([]);
@@ -366,7 +366,7 @@ function BroadcastListPage() {
                     {kind === "recurring" && (
                       <td className="px-4 py-3">
                         <span className="inline-flex items-center rounded-full border border-border bg-white/[0.04] px-2.5 py-0.5 text-[12px] text-muted-foreground">
-                          {b.recurrence?.summary ?? "—"}
+                          {b.recurrence?.summary ?? "Does not repeat"}
                         </span>
                       </td>
                     )}
@@ -376,7 +376,7 @@ function BroadcastListPage() {
                     <td className="px-4 py-3 text-[13px] tabular-nums">{fmtNum(b.read)}</td>
                     <td className="px-4 py-3 text-[13px] text-muted-foreground whitespace-nowrap">
                       {kind === "recurring"
-                        ? (b.recurrence?.nextRunAt ?? "—")
+                        ? (b.recurrence?.nextRunAt ?? "Not scheduled")
                         : kind === "scheduled"
                           ? [b.scheduleDate, b.scheduleTime].filter(Boolean).join(" · ")
                           : b.sentAt}

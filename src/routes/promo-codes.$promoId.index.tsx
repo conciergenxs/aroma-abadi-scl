@@ -49,7 +49,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/promo-codes/$promoId/")({
-  head: () => ({ meta: [{ title: "Promo Code — Aroma Abadi" }] }),
+  head: () => ({ meta: [{ title: "Promo Code · Aroma Abadi" }] }),
   component: PromoDetailPage,
 });
 
@@ -322,8 +322,8 @@ function PromoDetailPage() {
                 Period
               </div>
               <div className="text-[13px]">
-                {promo.startDate ? fmtDateTimeEN(promo.startDate) : "—"} —{" "}
-                {promo.endDate ? fmtDateTimeEN(promo.endDate) : "—"}
+                {promo.startDate ? fmtDateTimeEN(promo.startDate) : "No start date"} to{" "}
+                {promo.endDate ? fmtDateTimeEN(promo.endDate) : "no end date"}
               </div>
             </div>
             {isOneToOne ? (
@@ -459,12 +459,12 @@ function PromoDetailPage() {
                           {txById
                             .get(r.transactionId)
                             ?.items.map((i) => `${i.qty}× ${i.skuName}`)
-                            .join(", ") ?? "—"}
+                            .join(", ") ?? "Not recorded"}
                         </td>
                         <td className="px-5 py-2.5 text-right text-[13px] whitespace-nowrap">
                           {(() => {
                             const tx = txById.get(r.transactionId);
-                            return tx ? fmtIDR(tx.total) : "—";
+                            return tx ? fmtIDR(tx.total) : "Not recorded";
                           })()}
                         </td>
                         <td className="px-5 py-2.5 text-right text-[13px] font-medium text-foreground whitespace-nowrap">
@@ -507,8 +507,8 @@ function PromoDetailPage() {
                   , then send it as a{" "}
                   <Link to="/broadcasts/new" className="text-primary hover:underline">
                     Broadcast
-                  </Link>{" "}
-                  — recipients and their codes show up here.
+                  </Link>
+                  . Recipients and their codes show up here.
                 </p>
               </div>
             ) : (
@@ -577,7 +577,7 @@ function PromoDetailPage() {
                             )}
                           </td>
                           <td className="px-5 py-2.5 text-right text-[11px] text-muted-foreground whitespace-nowrap">
-                            {a.redeemedAt ? fmtDateTimeEN(a.redeemedAt) : "—"}
+                            {a.redeemedAt ? fmtDateTimeEN(a.redeemedAt) : "Not redeemed"}
                           </td>
                         </tr>
                       ))}

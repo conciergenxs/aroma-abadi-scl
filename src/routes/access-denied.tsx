@@ -7,7 +7,7 @@ const LMS_URL = "https://aroma-lms.vercel.app/";
 export const Route = createFileRoute("/access-denied")({
   head: () => ({
     meta: [
-      { title: "Access Denied — Aroma Abadi" },
+      { title: "Access Denied · Aroma Abadi" },
       {
         name: "description",
         content: "Beauty Advisor accounts don't have access to the ARMA dashboard.",
