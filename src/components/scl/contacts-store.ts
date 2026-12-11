@@ -91,7 +91,10 @@ export const DEFAULT_PROPERTIES: ContactProperty[] = [
     key: "store",
     name: "Store",
     type: "select",
-    visible: false,
+    // On by default, unlike the other three profile columns. A customer who
+    // buys at two counters is the case the Store filter exists for, and a
+    // column nobody turns on cannot show it.
+    visible: true,
     options: [...STORES],
   },
   { id: "p-city", key: "city", name: "City", type: "text", visible: false },

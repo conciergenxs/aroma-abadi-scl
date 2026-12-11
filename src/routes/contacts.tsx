@@ -69,10 +69,54 @@ import {
   EyeOff,
   Copy,
 } from "lucide-react";
+import { SclSelect } from "@/components/scl/scl-select";
 import { useEffect, useMemo, useState } from "react";
 import { ConfirmDialog } from "@/components/scl/confirm-dialog";
 import { usePermission, usePreviewGate } from "@/components/scl/permission-preview";
 import { Toggle } from "@/components/scl/toggle";
+
+/**
+ * How the list is ordered.
+ *
+ * Newest first by default. The reason is the New Member mark: someone in
+ * their first week is the row a person opening this page most often wants,
+ * and under the seed's own order they sat at the bottom of the last page,
+ * where nobody would meet them. Ordering by join date puts this week's
+ * customers where they are useful and makes the mark worth having.
+ */
+const SORT_OPTIONS = [
+  { value: "newest", label: "Newest Members" },
+  { value: "oldest", label: "Longest Members" },
+  { value: "name", label: "Name A to Z" },
+] as const;
+
+type SortKey = (typeof SORT_OPTIONS)[number]["value"];
+
+/** Join date as a number, with "never recorded" sorted to the end whichever
+ *  way the list runs rather than pretending to be the oldest member. */
+function joinedTime(c: Contact): number | null {
+  if (!c.joinedAt) return null;
+  const t = new Date(c.joinedAt).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+
+function sortContacts(list: Contact[], key: SortKey): Contact[] {
+  const out = list.slice();
+  if (key === "name") {
+    out.sort((a, b) => a.name.localeCompare(b.name));
+    return out;
+  }
+  out.sort((a, b) => {
+    const at = joinedTime(a);
+    const bt = joinedTime(b);
+    if (at === null && bt === null) return a.name.localeCompare(b.name);
+    if (at === null) return 1;
+    if (bt === null) return -1;
+    if (at === bt) return a.name.localeCompare(b.name);
+    return key === "newest" ? bt - at : at - bt;
+  });
+  return out;
+}
 
 export const Route = createFileRoute("/contacts")({
   head: () => ({ meta: [{ title: "Contacts · SCL" }] }),
@@ -123,6 +167,7 @@ function ContactsPage() {
   const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
   const [selected, setSelected] = useState<string[]>([]);
   const [query, setQuery] = useState("");
+  const [sortKey, setSortKey] = useState<SortKey>("newest");
   const [showNewList, setShowNewList] = useState(false);
   const [newListName, setNewListName] = useState("");
   const [page, setPage] = useState(1);
@@ -150,15 +195,17 @@ function ContactsPage() {
           ? base.filter((c) => c.labelIds.includes("lb-ba"))
           : base.filter((c) => !c.labelIds.includes("lb-ba"));
     } else base = live.filter((c) => c.listIds.includes(activeView));
-    if (!query.trim()) return base;
-    const q = query.toLowerCase();
-    return base.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.phone.toLowerCase().includes(q) ||
-        (c.instagram ?? "").toLowerCase().includes(q),
-    );
-  }, [contacts, activeView, query, baSeen, brandAudience]);
+    if (query.trim()) {
+      const q = query.toLowerCase();
+      base = base.filter(
+        (c) =>
+          c.name.toLowerCase().includes(q) ||
+          c.phone.toLowerCase().includes(q) ||
+          (c.instagram ?? "").toLowerCase().includes(q),
+      );
+    }
+    return sortContacts(base, sortKey);
+  }, [contacts, activeView, query, baSeen, brandAudience, sortKey]);
 
   useEffect(() => {
     if (!baSeen && activeView === "ba") setActiveView("all");
@@ -170,7 +217,7 @@ function ContactsPage() {
   }, [totalPages, page]);
   useEffect(() => {
     setPage(1);
-  }, [activeView, query, perPage, brandAudience]);
+  }, [activeView, query, perPage, brandAudience, sortKey]);
 
   if (isChildRoute) return <Outlet />;
   const pageStart = (page - 1) * perPage;
@@ -445,6 +492,18 @@ function ContactsPage() {
               />
             </div>
             <div className="ml-auto flex items-center gap-2">
+              {/* Named rather than an unlabelled arrow: a table that quietly
+                  reorders itself is harder to trust than one that says how it
+                  is ordered, and the order is the answer to "who joined this
+                  week?". */}
+              <SclSelect
+                value={sortKey}
+                options={SORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+                onChange={(v) => setSortKey(v as SortKey)}
+                ariaLabel="Order the list by when they joined"
+                width={176}
+                className="w-44"
+              />
               {activeView.startsWith("brand:") && (
                 <div className="inline-flex h-9 items-center rounded-md border border-border bg-card/60 p-0.5">
                   {(
@@ -1055,7 +1114,7 @@ function ContactsTable({
                     {!isBA(c) && isNewMember(c) && (
                       <span
                         title={`Joined ${memberAgeLabel(c)}. New for their first ${NEW_MEMBER_DAYS} days.`}
-                        className="inline-flex items-center rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium leading-none text-emerald-700"
+                        className="inline-flex items-center rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[12px] font-medium leading-none text-emerald-700"
                       >
                         New Member
                       </span>
@@ -1129,7 +1188,7 @@ function ContactsTable({
                       <span className="inline-flex items-center gap-1.5">
                         <span className="tabular-nums">{memberAgeLabel(c)}</span>
                         {isNewMember(c) && (
-                          <span className="inline-flex items-center rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium leading-none text-emerald-700">
+                          <span className="inline-flex items-center rounded-full border border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0.5 text-[12px] font-medium leading-none text-emerald-700">
                             New Member
                           </span>
                         )}
