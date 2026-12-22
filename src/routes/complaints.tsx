@@ -33,11 +33,9 @@ export const Route = createFileRoute("/complaints")({
 });
 
 const DAY_MS = 86_400_000;
-/** Everything the tiles measure is read over a quarter rather than a month.
- *  A desk this size reviews a handful a month, and a rate off eight of them
- *  swings to 100% on one approval, which is a number nobody should plan
- *  against. The other two tiles are about right now and have no window. */
-const WINDOW_DAYS = 90;
+/** What a complaint is supposed to be answered within. The one number on
+ *  this page that is a promise rather than an observation. */
+const TARGET_HOURS = 24;
 
 /** At most three lines in the Items cell. Past that the third becomes the
  *  way into the full list rather than an arbitrary third product. */
@@ -47,6 +45,11 @@ const PAGE_NAV_BTN =
   "press tap h-7 rounded border border-border bg-card/40 px-2.5 text-[11px] font-medium " +
   "enabled:hover:bg-white enabled:hover:border-gray-300 enabled:hover:text-foreground " +
   "disabled:opacity-40 disabled:cursor-not-allowed transition-colors";
+
+/** "1 return", not "1 returns". */
+function plural(n: number, one: string, many = `${one}s`): string {
+  return `${fmtNum(n)} ${n === 1 ? one : many}`;
+}
 
 function hoursBetween(a: string, b: string): number {
   return (new Date(b).getTime() - new Date(a).getTime()) / 3_600_000;
@@ -125,53 +128,38 @@ function ComplaintsPage() {
   // answer for, so every tile is either a queue, a rate or a clock. Each
   // carries its unit and the window it covers: a bare "68%" on a page like
   // this is a number nobody can act on.
-  // The window, named by the day it opens on rather than as "Last 90 Days".
-  // The Transactions tiles put a real date in their label and these now read
-  // the same way: a date is something a reader can check against a calendar,
-  // and a relative phrase is something they have to work out.
-  const windowStart = useMemo(
-    () => fmtDateEN(new Date(todayWIBUtc() + DAY_MS - 1 - WINDOW_DAYS * DAY_MS).toISOString()),
-    [],
-  );
+  // Every tile is a reading of right now, so they are all dated today, the
+  // way the Transactions tiles are. None of them is an average over a window
+  // any more: an average is something you review at the end of a month, and
+  // this page is open because somebody is working the queue this morning.
+  const today = useMemo(() => fmtDateEN(new Date(todayWIBUtc()).toISOString()), []);
 
   const stats = useMemo(() => {
     // Resolved to the Jakarta day, not the millisecond, so the figures are
     // the same in the server render and in the hydrated one. Same anchor the
     // seeds count back from.
     const now = todayWIBUtc() + DAY_MS - 1;
-    const since = new Date(now - WINDOW_DAYS * DAY_MS).toISOString();
+    const overdueBefore = new Date(now - TARGET_HOURS * 3_600_000).toISOString();
 
     const queue = complaints.filter((c) => REVIEW_STAGES.includes(c.stage));
+    const overdue = queue.filter((c) => c.loggedAt < overdueBefore);
 
-    const reviewed = complaints.filter((c) => c.reviewedAt && c.reviewedAt >= since);
-    const reviewHours = reviewed
-      .filter((c) => c.reviewedAt)
-      .map((c) => hoursBetween(c.loggedAt, c.reviewedAt!));
-
-    // What the desk has cost, which is the figure a returns desk is asked
-    // for. Deliberately not a complaint rate against order volume: that is a
-    // management number rather than a warehouse one, and dividing a queue
-    // this size by a month of orders says more about the window than about
-    // the returns.
-    const replaced = complaints.filter((c) => c.replacement && c.replacement.shippedAt >= since);
-    const replacedValue = replaced.reduce((sum, c) => sum + c.value, 0);
-
+    // Goods that have left the customer but not yet been settled: with the
+    // courier, or sitting at the warehouse waiting to be looked at.
     const inFlight = complaints.filter(
       (c) =>
         c.stage === "Awaiting Pickup" ||
         c.stage === "In Transit to Warehouse" ||
         c.stage === "Item Under Review",
     );
-    const openValue = complaints.filter(isOpenComplaint).reduce((sum, c) => sum + c.value, 0);
+    const open = complaints.filter(isOpenComplaint);
 
     return {
       queue: queue.length,
-      reviewedCount: reviewed.length,
-      medianReview: median(reviewHours),
-      replacedValue,
-      replacedCount: replaced.length,
+      overdue: overdue.length,
       inFlight: inFlight.length,
-      openValue,
+      openCount: open.length,
+      openValue: open.reduce((sum, c) => sum + c.value, 0),
     };
   }, [complaints]);
 
@@ -181,38 +169,36 @@ function ComplaintsPage() {
       subtitle="Every return ARMA has raised, and the two calls that move it"
     >
       <div className="space-y-5">
-        {/* Four figures, and they answer four different questions in the
-            order someone running this desk asks them: what is on my desk,
-            what goods are moving, how fast are we answering, and what has it
-            cost. The approval rate went: it moves slowly, it is derivable
-            from the Status filter, and none of the other four can be had
-            another way. The first two are about right now, the last two
-            about the window their label names. */}
+        {/* Four readings of right now, in the order someone working the
+            queue asks for them: what is on my desk, what on it is already
+            late, what goods are moving, and how much money is tied up in
+            all of it. Each is dated today, because each is true today and
+            not of some window behind it. */}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3 stagger">
           <StatCard
-            label="Needs Review"
-            value={`${fmtNum(stats.queue)} returns`}
+            label={`Needs Review · ${today}`}
+            value={plural(stats.queue, "return")}
             icon={AlertTriangle}
-            urgent={stats.queue > 0}
-            title="Complaints waiting on a decision here, and returned items waiting to be inspected. The same number the sidebar carries."
+            title="Complaints waiting on a decision here. The same number the sidebar carries."
           />
           <StatCard
-            label="Returns in Flight"
-            value={`${fmtNum(stats.inFlight)} items`}
-            icon={Undo2}
-            title={`${fmtIDR(stats.openValue)} of goods on returns that are collected, in transit or waiting to be inspected.`}
-          />
-          <StatCard
-            label={`Median Decision · Since ${windowStart}`}
-            value={stats.reviewedCount ? hoursLabel(stats.medianReview) : "No reviews yet"}
+            label={`Overdue · ${today}`}
+            value={plural(stats.overdue, "return")}
             icon={Clock}
-            title="Half of the complaints reviewed in this window were decided faster than this, measured from the moment ARMA logged them. The target is 24 hours."
+            urgent={stats.overdue > 0}
+            title={`Complaints still waiting more than ${TARGET_HOURS} hours after ARMA logged them, which is what the customer was promised.`}
           />
           <StatCard
-            label={`Replaced · Since ${windowStart}`}
-            value={fmtIDR(stats.replacedValue)}
+            label={`Returns in Flight · ${today}`}
+            value={plural(stats.inFlight, "item")}
+            icon={Undo2}
+            title="Goods that have left the customer and are not settled yet: with the courier, or at the warehouse waiting to be looked at."
+          />
+          <StatCard
+            label={`Open Value · ${today}`}
+            value={fmtIDR(stats.openValue)}
             icon={Repeat2}
-            title={`Goods sent out again on the ${stats.replacedCount} replacements shipped since then.`}
+            title={`Goods on the ${stats.openCount} returns that are still running, at what the customer paid for them.`}
           />
         </div>
 

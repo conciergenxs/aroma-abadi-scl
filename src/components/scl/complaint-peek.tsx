@@ -216,17 +216,30 @@ function EvidenceViewer({
           <div className="min-w-0">
             <div className="truncate text-[14px] font-semibold">{name}</div>
             <div className="text-[12px] text-muted-foreground">
-              {c.returnId} · {c.customerName} · sent on WhatsApp
+              {c.returnId} · {c.customerName}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="press h-8 w-8 shrink-0 grid place-items-center rounded hover:bg-gray-100 text-muted-foreground transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          {/* Beside what it downloads rather than in a bar at the foot. The
+              file is named here, so the control for it belongs here, and a
+              rule keeps it from reading as part of the close control. */}
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => toast.info("Downloading the evidence", { description: name })}
+              className="press inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-[12px] font-medium shadow-sm transition-all duration-150 hover:-translate-y-px hover:border-primary/40 hover:text-primary hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              <Download className="h-3.5 w-3.5" /> Download
+            </button>
+            <span aria-hidden className="h-5 w-px bg-border" />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="press h-8 w-8 grid place-items-center rounded hover:bg-gray-100 text-muted-foreground transition-colors"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {show.kind === "video" ? (
@@ -271,16 +284,6 @@ function EvidenceViewer({
             />
           </div>
         )}
-
-        <div className="flex items-center justify-end border-t border-border px-5 py-3">
-          <button
-            type="button"
-            onClick={() => toast.info("Downloading the evidence", { description: name })}
-            className="press inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-[12px] font-medium shadow-sm transition-all duration-150 hover:-translate-y-px hover:border-primary/40 hover:text-primary hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-          >
-            <Download className="h-3.5 w-3.5" /> Download
-          </button>
-        </div>
       </div>
     </div>,
     document.body,
@@ -474,8 +477,6 @@ function timelineOf(c: Complaint): Event[] {
  */
 export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => void }) {
   const user = useCurrentUser();
-  const [mode, setMode] = useState<"idle" | "reject" | "reject-item">("idle");
-  const [reason, setReason] = useState("");
   const [photo, setPhoto] = useState(0);
   const [showing, setShowing] = useState<Showing | null>(null);
   const events = useMemo(() => timelineOf(c), [c]);
@@ -489,8 +490,6 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
   // A different return in the same panel starts clean: a reason typed
   // against one complaint must never be submitted against another.
   useEffect(() => {
-    setMode("idle");
-    setReason("");
     setPhoto(0);
     setShowing(null);
   }, [c.id]);
@@ -504,28 +503,10 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
     });
   };
   const reject = () => {
-    if (!reason.trim()) return;
-    complaintsStore.reviewComplaint(c.id, "reject", user.name, reason.trim());
+    complaintsStore.reviewComplaint(c.id, "reject", user.name);
     toast.success(`${c.returnId} rejected`, {
-      description: `ARMA has told ${c.customerName} why.`,
+      description: `ARMA has sent ${c.customerName} the standard rejection message.`,
     });
-    setMode("idle");
-    setReason("");
-  };
-  const approveItem = () => {
-    complaintsStore.reviewItem(c.id, "approve");
-    toast.success("Returned item approved", {
-      description: `${c.returnId} is cleared for a replacement.`,
-    });
-  };
-  const rejectItem = () => {
-    if (!reason.trim()) return;
-    complaintsStore.reviewItem(c.id, "reject", reason.trim());
-    toast.success("Returned item rejected", {
-      description: `ARMA has told ${c.customerName} why.`,
-    });
-    setMode("idle");
-    setReason("");
   };
 
   if (typeof document === "undefined") return null;
@@ -563,28 +544,6 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
             </span>
           </PeekRow>
 
-          {/* The reason is the answer to the first question anybody asks
-              about a refused return, and the customer already has it: ARMA
-              sent them these exact words. Keeping it out of the panel left
-              the reviewer who opens it next with no way to see what was
-              decided or why. */}
-          {(c.rejectionReason || c.itemRejectionReason) && (
-            <div className="rounded-md border border-rose-200 bg-rose-50/70 px-3 py-2.5">
-              <div className="text-[12px] font-medium text-rose-900">
-                {c.itemRejectionReason
-                  ? "Why the item was turned down"
-                  : "Why this was turned down"}
-              </div>
-              <p className="mt-1 text-[13px] leading-relaxed text-rose-900/85">
-                {c.itemRejectionReason ?? c.rejectionReason}
-              </p>
-              <p className="mt-1.5 text-[12px] text-rose-900/60">
-                {c.reviewedBy ? `${c.reviewedBy}, ` : ""}
-                {fmtDateTimeEN(c.itemReviewedAt ?? c.reviewedAt ?? c.loggedAt)}
-              </p>
-            </div>
-          )}
-
           <PeekRow label="Complaint">
             <span className="font-medium">{COMPLAINT_KIND_LABEL[c.kind]}</span>
           </PeekRow>
@@ -619,8 +578,12 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
             </Link>
           </PeekRow>
 
-          {c.replacement && (
-            <PeekRow label="Replacement">
+          {/* Always a row, even before there is anything to put in it. A
+              field that shows up only once it is filled leaves the reader
+              wondering whether it exists at all; a dash says it is coming.
+              Odoo writes it, on both flows, once the replacement goes out. */}
+          <PeekRow label="Tracking Link">
+            {c.replacement ? (
               <a
                 href={c.replacement.trackingUrl}
                 target="_blank"
@@ -630,8 +593,10 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
                 {c.replacement.courier} {c.replacement.awb}
                 <ExternalLink className="h-3 w-3" />
               </a>
-            </PeekRow>
-          )}
+            ) : (
+              <span className="text-muted-foreground">-</span>
+            )}
+          </PeekRow>
 
           <div>
             <div className={`${LABEL} mb-2`}>
@@ -705,17 +670,7 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
             It appears only when there is a decision to make here: a return
             waiting on a courier, or on Odoo to raise the replacement, has
             nothing for anyone on this page to press. */}
-        <ActionBar
-          c={c}
-          mode={mode}
-          setMode={setMode}
-          reason={reason}
-          setReason={setReason}
-          onApprove={approve}
-          onReject={reject}
-          onApproveItem={approveItem}
-          onRejectItem={rejectItem}
-        />
+        <ActionBar c={c} onApprove={approve} onReject={reject} />
       </div>
       {showing && <EvidenceViewer c={c} show={showing} onClose={() => setShowing(null)} />}
     </div>,
@@ -748,78 +703,31 @@ const DANGER =
   `${BTN_BASE} flex-1 bg-rose-600 text-white ring-1 ring-inset ring-white/20 ` +
   "shadow-[0_8px_18px_-8px_rgba(225,29,72,0.65)] hover:bg-rose-700 " +
   "hover:shadow-[0_12px_22px_-8px_rgba(225,29,72,0.8)] focus-visible:ring-rose-500/60";
-const QUIET =
-  `${BTN_BASE} border border-border bg-card px-3 text-foreground shadow-sm ` +
-  "hover:border-gray-300 hover:bg-white hover:shadow focus-visible:ring-primary/40";
-
+/**
+ * The one decision this dashboard makes.
+ *
+ * Let the complaint in, or turn it away. Everything after that happens in
+ * Odoo: inspecting the item that came back, the call on it, and raising the
+ * replacement. There is nothing to type either way, because ARMA sends the
+ * same message for each outcome every time.
+ */
 function ActionBar({
   c,
-  mode,
-  setMode,
-  reason,
-  setReason,
   onApprove,
   onReject,
-  onApproveItem,
-  onRejectItem,
 }: {
   c: Complaint;
-  mode: "idle" | "reject" | "reject-item";
-  setMode: (m: "idle" | "reject" | "reject-item") => void;
-  reason: string;
-  setReason: (v: string) => void;
   onApprove: () => void;
   onReject: () => void;
-  onApproveItem: () => void;
-  onRejectItem: () => void;
 }) {
-  // A reason is not optional. The customer is told why within the minute, so
-  // "Rejected" with nothing after it would reach them as an empty message.
-  if (mode === "reject" || mode === "reject-item") {
-    const item = mode === "reject-item";
-    return (
-      <div className={BAR}>
-        <label className="block text-[12px] font-medium text-foreground">
-          Why is this being turned down?
-          <input
-            autoFocus
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && (item ? onRejectItem() : onReject())}
-            placeholder={
-              item ? "e.g. item came back used" : "e.g. tracking shows it was signed for"
-            }
-            className="mt-1.5 h-9 w-full rounded-md border border-border bg-card px-2.5 text-[13px] focus:outline-none focus:ring-1 focus:ring-primary/40"
-          />
-        </label>
-        <p className="mt-1.5 text-[12px] text-muted-foreground">
-          ARMA sends this to {c.customerName} as the reason.
-        </p>
-        <div className="mt-3 flex items-center gap-2">
-          <button type="button" className={QUIET} onClick={() => setMode("idle")}>
-            Back
-          </button>
-          <button
-            type="button"
-            className={DANGER}
-            disabled={!reason.trim()}
-            onClick={item ? onRejectItem : onReject}
-          >
-            Send Rejection
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   if (c.stage === "Awaiting Review") {
     return (
       <div className={BAR}>
         <p className="mb-2.5 text-[12px] text-muted-foreground">
-          Either way, ARMA tells {c.customerName} the outcome straight after.
+          Either way, ARMA sends {c.customerName} the standard message for that outcome.
         </p>
         <div className="flex items-center gap-2">
-          <button type="button" className={DANGER} onClick={() => setMode("reject")}>
+          <button type="button" className={DANGER} onClick={onReject}>
             <X className="h-3.5 w-3.5" /> Reject Complaint
           </button>
           <button type="button" className={PRIMARY} onClick={onApprove}>
@@ -830,26 +738,17 @@ function ActionBar({
     );
   }
 
-  if (c.stage === "Item Under Review") {
-    return (
-      <div className={BAR}>
-        <div className="flex items-center gap-2">
-          <button type="button" className={DANGER} onClick={() => setMode("reject-item")}>
-            <X className="h-3.5 w-3.5" /> Reject Item
-          </button>
-          <button type="button" className={PRIMARY} onClick={onApproveItem}>
-            <Check className="h-3.5 w-3.5" /> Approve Item
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // Nothing to press. Say who is being waited on rather than showing a dead
-  // bar or, worse, nothing at all.
+  // Nothing to press here. The note is not filler, it is the answer to why
+  // there is no button, so it gets a panel of its own rather than a line of
+  // grey text that reads like a caption for the empty space.
   return (
-    <div className={`${BAR} text-[12px] text-muted-foreground`}>
-      {complaintStageSubtext(c.stage)}
+    <div className={BAR}>
+      <div className="flex items-start gap-2.5 rounded-md border border-primary/25 bg-primary/[0.06] px-3 py-2.5">
+        <Info className="mt-px h-4 w-4 shrink-0 text-primary" />
+        <p className="text-[12px] leading-relaxed text-foreground/80">
+          {complaintStageSubtext(c.stage)}
+        </p>
+      </div>
     </div>
   );
 }

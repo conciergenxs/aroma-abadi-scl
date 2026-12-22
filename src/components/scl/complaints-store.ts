@@ -67,11 +67,12 @@ export const COMPLAINT_STAGES: ComplaintStage[] = [
  *  is reading the queue, so each one says who is being waited on. */
 export const COMPLAINT_STAGE_SUBTEXT: Record<ComplaintStage, string> = {
   "Awaiting Review": "Waiting on you. Read the evidence, then approve or reject the complaint.",
-  Rejected: "You rejected this complaint. ARMA has told the customer why.",
+  Rejected: "Turned away at the first gate. ARMA has sent the standard rejection message.",
   "Awaiting Pickup": "Waiting on the customer to consent and pack the item for the courier.",
   "In Transit to Warehouse": "The courier has the item and is bringing it in.",
-  "Item Under Review": "Waiting on you. The item is here, so inspect it and approve or reject it.",
-  "Item Rejected": "The returned item failed inspection. ARMA has told the customer why.",
+  "Item Under Review":
+    "The item is at the warehouse. Inspection and the call on it happen in Odoo.",
+  "Item Rejected": "The returned item failed inspection in Odoo. ARMA has told the customer.",
   "Awaiting Replacement": "Approved. Odoo is raising the replacement order and its tracking link.",
   "Replacement Shipped": "The replacement is with the courier and the customer has the link.",
   Resolved: "The replacement arrived. Nothing left to do.",
@@ -103,11 +104,14 @@ export function complaintStageBadge(stage: string) {
   return "border-emerald-700 bg-emerald-600 text-white"; // Resolved
 }
 
-/** The two stages that are waiting on somebody here to look and decide. The
- *  sidebar counter and the first tile both read this, so the number beside
- *  the nav item and the number on the page can never disagree. Shipping the
- *  replacement is not on the list: Odoo does that. */
-export const REVIEW_STAGES: ComplaintStage[] = ["Awaiting Review", "Item Under Review"];
+/** The one stage waiting on somebody here to look and decide. The sidebar
+ *  counter and the first tile both read this, so the number beside the nav
+ *  item and the number on the page can never disagree.
+ *
+ *  Only the first gate. Inspecting the item that came back, and raising the
+ *  replacement after it, both happen in Odoo; this dashboard is where a
+ *  complaint is let in or turned away, and nothing else. */
+export const REVIEW_STAGES: ComplaintStage[] = ["Awaiting Review"];
 
 /** Still running: not yet at either exit and not yet resolved. */
 export function isOpenComplaint(c: Complaint): boolean {
@@ -198,12 +202,9 @@ export type Complaint = {
   loggedAt: string;
   reviewedAt?: string;
   reviewedBy?: string;
-  /** Why it was turned down, in the words ARMA passed on. */
-  rejectionReason?: string;
   /** Wrong or Damaged only. */
   pickup?: ReturnPickup;
   itemReviewedAt?: string;
-  itemRejectionReason?: string;
   replacement?: Replacement;
   /** Not Received only: the date the order was promised by, which is the
    *  test the chat applies before it will raise a complaint at all. */
@@ -256,19 +257,6 @@ const PHOTO_SETS: Record<ComplaintKind, string[]> = {
     "Seal and batch code",
   ],
 };
-
-const REJECTIONS = [
-  "Unboxing video does not show the parcel sealed before it was opened.",
-  "Tracking shows the parcel was signed for at the delivery address.",
-  "The item matches the order line, so this is not a wrong item.",
-  "Complaint raised after the 3x24 hour window closed.",
-];
-
-const ITEM_REJECTIONS = [
-  "Item came back used, so it cannot be replaced under the policy.",
-  "Returned item is not the one the complaint named.",
-  "Seal and batch code do not match the order.",
-];
 
 /**
  * Every pair of flow and stage the page can draw, with one return in the
@@ -469,8 +457,16 @@ function seed(): Complaint[] {
     });
   }
 
-  // Newest first, the order the page and its peek expect.
+  // One complaint still inside the promised day, so Overdue reads as a
+  // subset of the queue rather than a copy of it. Every live return is drawn
+  // from an order at least three days old, which left all of them late, and
+  // a desk where everything waiting is already late is not one anybody
+  // recognises.
   drafts.sort((a, b) => b.loggedAt.localeCompare(a.loggedAt));
+  const fresh = drafts.find((d) => d.stage === "Awaiting Review");
+  if (fresh) fresh.loggedAt = new Date(today + 17 * 3_600_000).toISOString();
+  drafts.sort((a, b) => b.loggedAt.localeCompare(a.loggedAt));
+
   return drafts.map((d) => fillTimestamps(d as Complaint, rand));
 }
 
@@ -489,7 +485,6 @@ function fillTimestamps(c: Complaint, rand: () => number): Complaint {
   if (isPastComplaintReview(stage)) {
     c.reviewedAt = new Date(loggedMs + (3 + Math.floor(rand() * 30)) * 3_600_000).toISOString();
     c.reviewedBy = pick(REVIEWERS, rand());
-    if (stage === "Rejected") c.rejectionReason = pick(REJECTIONS, rand());
   }
 
   if (c.kind === "Wrong or Damaged" && stage !== "Awaiting Review" && stage !== "Rejected") {
@@ -511,7 +506,6 @@ function fillTimestamps(c: Complaint, rand: () => number): Complaint {
   if (isPastItemReview(stage)) {
     const received = new Date(c.pickup?.receivedAt ?? c.reviewedAt ?? c.loggedAt).getTime();
     c.itemReviewedAt = new Date(received + (2 + Math.floor(rand() * 20)) * 3_600_000).toISOString();
-    if (stage === "Item Rejected") c.itemRejectionReason = pick(ITEM_REJECTIONS, rand());
   }
 
   if (stage === "Replacement Shipped" || stage === "Resolved") {
@@ -547,7 +541,7 @@ function pick<T>(list: T[], roll: number): T {
 // writes back (complaint, returned item, replacement tracking).
 // v2: live stages go to the newest returns rather than being rolled, so the
 // queue is always something that could plausibly be waiting today.
-const STORAGE_KEY = "aroma_complaints_v8";
+const STORAGE_KEY = "aroma_complaints_v10";
 
 function load(): { complaints: Complaint[] } {
   if (typeof window === "undefined") return { complaints: seed() };
@@ -610,31 +604,19 @@ export const complaintsStore = {
    * what ARMA then tells the customer, which is why the caller is expected
    * to say so rather than leaving the decision silent.
    */
-  reviewComplaint(id: string, verdict: "approve" | "reject", by: string, reason?: string) {
+  reviewComplaint(id: string, verdict: "approve" | "reject", by: string) {
     update(id, (c) => {
       const at = new Date().toISOString();
       if (verdict === "reject") {
-        return { ...c, stage: "Rejected", reviewedAt: at, reviewedBy: by, rejectionReason: reason };
+        return { ...c, stage: "Rejected", reviewedAt: at, reviewedBy: by };
       }
       return {
         ...c,
         stage: c.kind === "Not Received" ? "Awaiting Replacement" : "Awaiting Pickup",
         reviewedAt: at,
         reviewedBy: by,
-        rejectionReason: undefined,
       };
     });
-  },
-
-  /** The second verdict, on the item that came back. Wrong or Damaged only:
-   *  nothing is ever returned on a parcel that never arrived. */
-  reviewItem(id: string, verdict: "approve" | "reject", reason?: string) {
-    update(id, (c) => ({
-      ...c,
-      stage: verdict === "approve" ? "Awaiting Replacement" : "Item Rejected",
-      itemReviewedAt: new Date().toISOString(),
-      itemRejectionReason: verdict === "reject" ? reason : undefined,
-    }));
   },
 
   reseed() {
