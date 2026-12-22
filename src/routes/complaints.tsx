@@ -259,9 +259,9 @@ function ComplaintsPage() {
                 chip can run to "Replacement Shipped". */}
             <table className="min-w-full text-[13px] table-fixed">
               <colgroup>
+                <col className="w-[16%]" />
                 <col className="w-[13%]" />
-                <col className="w-[13%]" />
-                <col className="w-[21%]" />
+                <col className="w-[18%]" />
                 <col className="w-[33%]" />
                 <col className="w-[20%]" />
               </colgroup>
@@ -284,10 +284,15 @@ function ComplaintsPage() {
                     }`}
                     onClick={() => detailGate.allowed && setOpen(c)}
                   >
+                    {/* The return's own number leads, and the order it came
+                        off sits under it beside the date. It is still not a
+                        column of its own, but "which invoice is this stuck
+                        to" is the first thing asked of a row here and it was
+                        only answerable by opening the panel. */}
                     <Td>
                       <div className="font-medium tabular-nums text-foreground">{c.returnId}</div>
                       <div className="mt-0.5 whitespace-nowrap text-[11px] text-muted-foreground">
-                        {fmtDateEN(c.loggedAt)}
+                        <span className="tabular-nums">{c.invoice}</span> · {fmtDateEN(c.loggedAt)}
                       </div>
                     </Td>
 
