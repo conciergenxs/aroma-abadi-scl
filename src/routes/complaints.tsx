@@ -182,7 +182,6 @@ function ComplaintsPage() {
             label={`Overdue · ${today}`}
             value={plural(stats.overdue, "return")}
             icon={Clock}
-            urgent={stats.overdue > 0}
             title={`Complaints still waiting more than ${TARGET_HOURS} hours after ARMA logged them, which is what the customer was promised.`}
           />
           <StatCard
@@ -479,28 +478,24 @@ function StatCard({
   label,
   value,
   icon: Icon,
-  urgent = false,
   title,
 }: {
   label: string;
   value: string;
   icon: typeof Search;
-  urgent?: boolean;
   title?: string;
 }) {
   return (
+    // The same card the Transactions tiles wear: one border, one surface,
+    // and the mark in the brand's own tint. The Overdue tile used to carry
+    // an amber wash of its own, which made one page in the workspace read
+    // in a palette none of the others use.
     <div
       title={title}
-      className={`min-w-0 rounded-xl border bg-card/60 glass p-4 flex items-start gap-3 lift-sm transition-colors ${
-        urgent ? "border-amber-400/70 bg-amber-50/60" : "border-border"
-      }`}
+      className="min-w-0 rounded-xl border border-border bg-card/60 glass p-4 flex items-start gap-3 lift-sm"
     >
-      <div
-        className={`h-9 w-9 shrink-0 rounded-md grid place-items-center ${
-          urgent ? "bg-amber-500/15 text-amber-700" : "bg-primary/10 text-primary"
-        }`}
-      >
-        <Icon className="h-4 w-4" />
+      <div className="h-9 w-9 shrink-0 rounded-md bg-primary/10 grid place-items-center">
+        <Icon className="h-4 w-4 text-primary" />
       </div>
       <div className="min-w-0">
         <div className="text-[11px] text-muted-foreground">{label}</div>
