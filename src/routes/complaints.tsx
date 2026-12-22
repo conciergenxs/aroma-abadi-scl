@@ -147,10 +147,7 @@ function ComplaintsPage() {
     // Goods that have left the customer but not yet been settled: with the
     // courier, or sitting at the warehouse waiting to be looked at.
     const inFlight = complaints.filter(
-      (c) =>
-        c.stage === "Awaiting Pickup" ||
-        c.stage === "In Transit to Warehouse" ||
-        c.stage === "Item Under Review",
+      (c) => c.stage === "Awaiting Return" || c.stage === "Item Under Review",
     );
     const open = complaints.filter(isOpenComplaint);
 
@@ -260,7 +257,7 @@ function ComplaintsPage() {
                 all: it waits in the peek, because a return has an id of its
                 own and two id columns side by side is one more than anybody
                 reads. Status takes the widest share of the five, since its
-                chip can run to "In Transit to Warehouse". */}
+                chip can run to "Replacement Shipped". */}
             <table className="min-w-full text-[13px] table-fixed">
               <colgroup>
                 <col className="w-[13%]" />

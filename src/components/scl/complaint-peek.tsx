@@ -454,7 +454,7 @@ function timelineOf(c: Complaint): Event[] {
       title: c.stage === "Rejected" ? "Complaint rejected" : "Complaint approved",
     });
   }
-  if (c.pickup?.consentAt) out.push({ at: c.pickup.consentAt, title: "Pickup arranged" });
+  if (c.pickup?.bookedAt) out.push({ at: c.pickup.bookedAt, title: "Courier booked" });
   if (c.pickup?.receivedAt) {
     out.push({ at: c.pickup.receivedAt, title: "Item received at warehouse" });
   }
@@ -481,6 +481,11 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
   const [showing, setShowing] = useState<Showing | null>(null);
   const events = useMemo(() => timelineOf(c), [c]);
   const isVideoFlow = c.kind === "Wrong or Damaged";
+  // Whichever leg is the live one. The courier that collects the item is
+  // booked when the complaint is approved, so a return has a waybill to
+  // follow from that moment; once the replacement goes out, that is the
+  // shipment the customer is waiting on instead.
+  const shipment = c.replacement ?? c.pickup;
   // A payload written before photos existed would otherwise take the panel
   // down on a property of undefined.
   const photos = c.photos ?? [];
@@ -583,14 +588,14 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
               wondering whether it exists at all; a dash says it is coming.
               Odoo writes it, on both flows, once the replacement goes out. */}
           <PeekRow label="Tracking Link">
-            {c.replacement ? (
+            {shipment ? (
               <a
-                href={c.replacement.trackingUrl}
+                href={shipment.trackingUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 font-medium tabular-nums text-primary hover:underline"
               >
-                {c.replacement.courier} {c.replacement.awb}
+                {shipment.courier} {shipment.awb}
                 <ExternalLink className="h-3 w-3" />
               </a>
             ) : (
@@ -723,9 +728,6 @@ function ActionBar({
   if (c.stage === "Awaiting Review") {
     return (
       <div className={BAR}>
-        <p className="mb-2.5 text-[12px] text-muted-foreground">
-          Either way, ARMA sends {c.customerName} the standard message for that outcome.
-        </p>
         <div className="flex items-center gap-2">
           <button type="button" className={DANGER} onClick={onReject}>
             <X className="h-3.5 w-3.5" /> Reject Complaint

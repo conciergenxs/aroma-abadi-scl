@@ -40,8 +40,7 @@ export const COMPLAINT_KIND_LABEL: Record<ComplaintKind, string> = {
 export type ComplaintStage =
   | "Awaiting Review"
   | "Rejected"
-  | "Awaiting Pickup"
-  | "In Transit to Warehouse"
+  | "Awaiting Return"
   | "Item Under Review"
   | "Item Rejected"
   | "Awaiting Replacement"
@@ -53,8 +52,7 @@ export type ComplaintStage =
  *  COMPLAINT_STAGE_SUBTEXT below is a compile error. */
 export const COMPLAINT_STAGES: ComplaintStage[] = [
   "Awaiting Review",
-  "Awaiting Pickup",
-  "In Transit to Warehouse",
+  "Awaiting Return",
   "Item Under Review",
   "Awaiting Replacement",
   "Replacement Shipped",
@@ -68,8 +66,8 @@ export const COMPLAINT_STAGES: ComplaintStage[] = [
 export const COMPLAINT_STAGE_SUBTEXT: Record<ComplaintStage, string> = {
   "Awaiting Review": "Waiting on you. Read the evidence, then approve or reject the complaint.",
   Rejected: "Turned away at the first gate. ARMA has sent the standard rejection message.",
-  "Awaiting Pickup": "Waiting on the customer to consent and pack the item for the courier.",
-  "In Transit to Warehouse": "The courier has the item and is bringing it in.",
+  "Awaiting Return":
+    "The courier is booked and the item is on its way back. Nothing reports where it is between the customer and the warehouse, so it stays here until the warehouse books it in.",
   "Item Under Review":
     "The item is at the warehouse. Inspection and the call on it happen in Odoo.",
   "Item Rejected": "The returned item failed inspection in Odoo. ARMA has told the customer.",
@@ -95,9 +93,8 @@ export function complaintStageSubtext(stage: ComplaintStage | string): string {
 export function complaintStageBadge(stage: string) {
   if (stage === "Awaiting Review" || stage === "Item Under Review")
     return "border-amber-600 bg-amber-500 text-white";
-  if (stage === "Awaiting Pickup") return "border-slate-600 bg-slate-500 text-white";
-  if (stage === "In Transit to Warehouse" || stage === "Replacement Shipped")
-    return "border-violet-700 bg-violet-600 text-white";
+  if (stage === "Awaiting Return") return "border-slate-600 bg-slate-500 text-white";
+  if (stage === "Replacement Shipped") return "border-violet-700 bg-violet-600 text-white";
   if (stage === "Awaiting Replacement") return "border-sky-700 bg-sky-600 text-white";
   if (stage === "Rejected" || stage === "Item Rejected")
     return "border-rose-700 bg-rose-600 text-white";
@@ -152,13 +149,19 @@ export type ComplaintPhoto = {
 };
 
 /** The courier leg of a return, which only a Wrong or Damaged complaint has:
- *  there is nothing to collect when the parcel never arrived. */
+ *  there is nothing to collect when the parcel never arrived.
+ *
+ *  Booked the moment the complaint is approved, which is also when the
+ *  waybill exists, so the customer has something to follow from the start
+ *  rather than from whenever somebody remembers to type it in. */
 export type ReturnPickup = {
-  /** When the customer agreed to share their number with the courier. */
-  consentAt?: string;
-  courier?: string;
-  awb?: string;
-  /** When the warehouse booked it in. */
+  /** When the courier was booked, on approval. */
+  bookedAt: string;
+  courier: string;
+  awb: string;
+  trackingUrl: string;
+  /** When the warehouse booked it in. Nothing between the customer's door
+   *  and that moment is reported, so this is the next thing that is known. */
   receivedAt?: string;
 };
 
@@ -275,8 +278,7 @@ const PHOTO_SETS: Record<ComplaintKind, string[]> = {
 const LIVE_COVER: [ComplaintKind, ComplaintStage][] = [
   ["Not Received", "Awaiting Review"],
   ["Wrong or Damaged", "Awaiting Review"],
-  ["Wrong or Damaged", "Awaiting Pickup"],
-  ["Wrong or Damaged", "In Transit to Warehouse"],
+  ["Wrong or Damaged", "Awaiting Return"],
   ["Wrong or Damaged", "Item Under Review"],
   ["Not Received", "Awaiting Replacement"],
   ["Wrong or Damaged", "Awaiting Replacement"],
@@ -489,13 +491,14 @@ function fillTimestamps(c: Complaint, rand: () => number): Complaint {
 
   if (c.kind === "Wrong or Damaged" && stage !== "Awaiting Review" && stage !== "Rejected") {
     const reviewed = new Date(c.reviewedAt ?? c.loggedAt).getTime();
-    const pickup: ReturnPickup = {};
-    if (stage !== "Awaiting Pickup") {
-      pickup.consentAt = new Date(reviewed + 5 * 3_600_000).toISOString();
-      pickup.courier = pick(COURIERS, rand());
-      pickup.awb = `${900_000_000 + Math.floor(rand() * 89_999_999)}`;
-    }
-    if (stage !== "Awaiting Pickup" && stage !== "In Transit to Warehouse") {
+    const awb = `${900_000_000 + Math.floor(rand() * 89_999_999)}`;
+    const pickup: ReturnPickup = {
+      bookedAt: new Date(reviewed + 2 * 3_600_000).toISOString(),
+      courier: pick(COURIERS, rand()),
+      awb,
+      trackingUrl: `https://cekresi.com/?noresi=${awb}`,
+    };
+    if (stage !== "Awaiting Return") {
       pickup.receivedAt = new Date(
         reviewed + (36 + Math.floor(rand() * 40)) * 3_600_000,
       ).toISOString();
@@ -541,7 +544,7 @@ function pick<T>(list: T[], roll: number): T {
 // writes back (complaint, returned item, replacement tracking).
 // v2: live stages go to the newest returns rather than being rolled, so the
 // queue is always something that could plausibly be waiting today.
-const STORAGE_KEY = "aroma_complaints_v10";
+const STORAGE_KEY = "aroma_complaints_v12";
 
 function load(): { complaints: Complaint[] } {
   if (typeof window === "undefined") return { complaints: seed() };
@@ -612,7 +615,7 @@ export const complaintsStore = {
       }
       return {
         ...c,
-        stage: c.kind === "Not Received" ? "Awaiting Replacement" : "Awaiting Pickup",
+        stage: c.kind === "Not Received" ? "Awaiting Replacement" : "Awaiting Return",
         reviewedAt: at,
         reviewedBy: by,
       };
