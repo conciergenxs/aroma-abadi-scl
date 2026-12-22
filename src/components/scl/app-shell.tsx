@@ -1,7 +1,7 @@
 import sclIconAsset from "@/assets/aroma-abadi-icon-sand.png";
 import sclLogoAsset from "@/assets/aroma-abadi-logo-sand.png";
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { useState, useRef, useEffect, type ReactNode, type ComponentProps } from "react";
+import { useState, useRef, useEffect, useMemo, type ReactNode, type ComponentProps } from "react";
 import { useEscapeKey } from "@/lib/use-escape-key";
 import {
   AlertDialog,
@@ -61,7 +61,20 @@ type MockNotif = {
   icon: typeof Bell;
   iconBg: string;
   iconColor: string;
+  /** Where pressing it goes, for the ones that are about something the
+   *  reader can open. A notification you cannot act on is only noise. */
+  to?: { path: "/complaints"; ret: string };
 };
+
+/** How long ago, in the register a notification list uses. */
+function agoLabel(iso: string, now: number): string {
+  const mins = Math.max(1, Math.round((now - new Date(iso).getTime()) / 60_000));
+  if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.round(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}
 const MOCK_NOTIFS: MockNotif[] = [
   {
     id: "n1",
@@ -287,8 +300,30 @@ export function AppShell({
   }, [pathname]);
   useEscapeKey(mobileNavOpen, () => setMobileNavOpen(false));
 
-  const markAllRead = () => setReadIds(new Set(MOCK_NOTIFS.map((n) => n.id)));
-  const unreadCount = MOCK_NOTIFS.filter((n) => !readIds.has(n.id)).length;
+  // A complaint is the one thing in this workspace that arrives needing a
+  // decision from whoever sees it, so every return still waiting for one
+  // gets an alert of its own, above the rest, and opens straight onto the
+  // return it names rather than onto the list.
+  const notifs: MockNotif[] = useMemo(() => {
+    const now = Date.now();
+    const alerts = complaints
+      .filter((c) => c.stage === "Awaiting Review")
+      .sort((a, b) => b.loggedAt.localeCompare(a.loggedAt))
+      .map<MockNotif>((c) => ({
+        id: `cmp-${c.id}`,
+        title: `New complaint ${c.returnId}`,
+        body: `${c.customerName} reported ${c.kind === "Not Received" ? "an order that never arrived" : "a wrong or damaged item"}. Needs a decision.`,
+        time: agoLabel(c.loggedAt, now),
+        icon: PackageX,
+        iconBg: "bg-amber-500/15",
+        iconColor: "text-amber-400",
+        to: { path: "/complaints", ret: c.returnId },
+      }));
+    return [...alerts, ...MOCK_NOTIFS];
+  }, [complaints]);
+
+  const markAllRead = () => setReadIds(new Set(notifs.map((n) => n.id)));
+  const unreadCount = notifs.filter((n) => !readIds.has(n.id)).length;
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
@@ -549,13 +584,18 @@ export function AppShell({
                   </div>
                   {/* List */}
                   <div className="max-h-[420px] overflow-y-auto divide-y divide-border/60 stagger">
-                    {MOCK_NOTIFS.map((n) => {
+                    {notifs.map((n) => {
                       const isRead = readIds.has(n.id);
                       const Icon = n.icon;
                       return (
                         <button
                           key={n.id}
-                          onClick={() => setReadIds((prev) => new Set([...prev, n.id]))}
+                          onClick={() => {
+                            setReadIds((prev) => new Set([...prev, n.id]));
+                            if (!n.to) return;
+                            setNotifOpen(false);
+                            navigate({ to: n.to.path, search: { ret: n.to.ret } });
+                          }}
                           className={`w-full flex items-start gap-3 px-4 py-3.5 text-left hover:bg-white/[0.04] transition-colors ${!isRead ? "bg-primary/[0.04]" : ""}`}
                         >
                           <div

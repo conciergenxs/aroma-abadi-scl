@@ -12,10 +12,11 @@ import {
 } from "@/components/scl/transactions-store";
 import { usePermission, usePreviewGate } from "@/components/scl/permission-preview";
 import { fmtDateEN, fmtNum } from "@/lib/fmt";
-import { Search, Receipt, TrendingUp, Wallet, Package, X } from "lucide-react";
+import { AlertTriangle, Search, Receipt, TrendingUp, Wallet, Package, X } from "lucide-react";
 import { TransactionPeek } from "@/components/scl/transaction-peek";
 import { useLiveContacts } from "@/components/scl/contacts-store";
 import { PurchaseOrigin } from "@/components/scl/purchase-origin";
+import { isOpenComplaint, useComplaintsStore } from "@/components/scl/complaints-store";
 
 export const Route = createFileRoute("/transactions")({
   // ?tx=<id> opens that order straight away — used by links from elsewhere
@@ -66,6 +67,15 @@ function TransactionsPage() {
   const detailGate = usePermission("transactions-detail");
   const navigate = useNavigate();
   const { transactions } = useTransactionsStore();
+  const { complaints } = useComplaintsStore();
+  // A return still running against an order changes what the row means, so
+  // the row says so. Odoo puts the order into Complaint for the same reason;
+  // this is the CRM showing it rather than owning it.
+  const openReturnByTx = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of complaints) if (isOpenComplaint(c)) map.set(c.transactionId, c.returnId);
+    return map;
+  }, [complaints]);
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -290,12 +300,30 @@ function TransactionsPage() {
                       }`}
                       onClick={() => detailGate.allowed && setOpen(t)}
                     >
-                      {/* Invoice + date stacked */}
+                      {/* Invoice + date stacked, and the open return under
+                          them when there is one: an order being argued over
+                          is not the same as an order that went through. */}
                       <Td>
                         <div className="font-medium text-foreground">{t.invoice}</div>
                         <div className="mt-0.5 whitespace-nowrap text-[11px] text-muted-foreground">
                           {fmtDateEN(t.date)}
                         </div>
+                        {openReturnByTx.has(t.id) && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate({
+                                to: "/complaints",
+                                search: { ret: openReturnByTx.get(t.id)! },
+                              });
+                            }}
+                            title="A return is open against this order"
+                            className="press mt-1.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-500/40 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800 transition-colors hover:border-amber-500 hover:bg-amber-100"
+                          >
+                            <AlertTriangle className="h-3 w-3" />
+                            {openReturnByTx.get(t.id)}
+                          </button>
+                        )}
                       </Td>
 
                       {/* Customer — clickable */}

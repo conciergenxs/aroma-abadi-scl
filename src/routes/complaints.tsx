@@ -33,11 +33,11 @@ export const Route = createFileRoute("/complaints")({
 });
 
 const DAY_MS = 86_400_000;
-const WINDOW_DAYS = 30;
-/** Decisions are read over a quarter, not a month. A returns desk this size
- *  reviews a handful a month, and a rate off eight of them swings to 100%
- *  on one approval, which is a number nobody should plan against. */
-const DECISION_WINDOW_DAYS = 90;
+/** Everything the tiles measure is read over a quarter rather than a month.
+ *  A desk this size reviews a handful a month, and a rate off eight of them
+ *  swings to 100% on one approval, which is a number nobody should plan
+ *  against. The other two tiles are about right now and have no window. */
+const WINDOW_DAYS = 90;
 
 /** At most three lines in the Items cell. Past that the third becomes the
  *  way into the full list rather than an arbitrary third product. */
@@ -139,8 +139,7 @@ function ComplaintsPage() {
     );
     const waitingDays = oldest ? Math.floor((now - new Date(oldest).getTime()) / DAY_MS) : 0;
 
-    const decisionSince = new Date(now - DECISION_WINDOW_DAYS * DAY_MS).toISOString();
-    const reviewed = complaints.filter((c) => c.reviewedAt && c.reviewedAt >= decisionSince);
+    const reviewed = complaints.filter((c) => c.reviewedAt && c.reviewedAt >= since);
     const approved = reviewed.filter((c) => c.stage !== "Rejected");
     const reviewHours = reviewed
       .filter((c) => c.reviewedAt)
@@ -208,7 +207,7 @@ function ComplaintsPage() {
             icon={Clock}
           />
           <StatCard
-            label="Replaced · Last 30 Days"
+            label="Replaced · Last 90 Days"
             value={fmtIDR(stats.replacedValue)}
             sub={`${fmtNum(stats.replacedCount)} replacement${stats.replacedCount === 1 ? "" : "s"} sent out`}
             icon={Repeat2}

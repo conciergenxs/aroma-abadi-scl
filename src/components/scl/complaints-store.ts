@@ -249,25 +249,38 @@ const ITEM_REJECTIONS = [
 ];
 
 /**
- * The stages a return can still be sitting in, per flow, in the order it
- * walks them.
+ * Every pair of flow and stage the page can draw, with one return in the
+ * seed for each.
  *
- * These are assigned to the newest complaints rather than rolled, because a
- * live stage is a statement about now: nobody has an unreviewed complaint
- * from four months ago, and a seed that produces one makes the queue tile
- * read "oldest waiting 118 days", which is not a number any warehouse would
- * recognise. Everything older than the live window gets a settled stage.
+ * Fourteen of them, because the two flows do not share a stage list: there
+ * is no pickup, no item inspection and no item rejection on a parcel that
+ * never arrived. Rolling for these would leave whichever stage the dice
+ * missed looking like a state the product does not have, and this workspace
+ * is the spec the team builds from.
+ *
+ * Split in two because a live stage is a statement about now. The seven
+ * running returns come off the last few weeks of orders; the seven settled
+ * ones are spread back across the year.
  */
-const LIVE_STAGES: Record<ComplaintKind, ComplaintStage[]> = {
-  "Not Received": ["Awaiting Review", "Awaiting Replacement"],
-  "Wrong or Damaged": [
-    "Awaiting Review",
-    "Awaiting Pickup",
-    "In Transit to Warehouse",
-    "Item Under Review",
-    "Awaiting Replacement",
-  ],
-};
+const LIVE_COVER: [ComplaintKind, ComplaintStage][] = [
+  ["Not Received", "Awaiting Review"],
+  ["Wrong or Damaged", "Awaiting Review"],
+  ["Wrong or Damaged", "Awaiting Pickup"],
+  ["Wrong or Damaged", "In Transit to Warehouse"],
+  ["Wrong or Damaged", "Item Under Review"],
+  ["Not Received", "Awaiting Replacement"],
+  ["Wrong or Damaged", "Awaiting Replacement"],
+];
+
+const SETTLED_COVER: [ComplaintKind, ComplaintStage][] = [
+  ["Not Received", "Rejected"],
+  ["Wrong or Damaged", "Rejected"],
+  ["Wrong or Damaged", "Item Rejected"],
+  ["Not Received", "Replacement Shipped"],
+  ["Wrong or Damaged", "Replacement Shipped"],
+  ["Not Received", "Resolved"],
+  ["Wrong or Damaged", "Resolved"],
+];
 
 /** Where a finished return ended up, by cumulative weight. Most are put
  *  right; a desk that never turns anything down is not telling the truth
@@ -301,16 +314,10 @@ function isPastItemReview(stage: ComplaintStage): boolean {
 
 const REVIEWERS = ["Aria Kapoor", "Dewi Lestari", "Rizal Pratama"];
 
-/** How many returns are still running, and they come off the most recent
- *  orders rather than off the whole year. Both facts matter: enough that
- *  every stage the page can show has a row on the first page, and recent
- *  enough that "oldest waiting" reads like a fortnight rather than like
- *  somebody forgot. */
-const LIVE_COUNT = 9;
-
 /** The stretch of trading the live returns are drawn from, in orders. Short
- *  enough that all nine were raised inside a few weeks. */
-const LIVE_WINDOW_ORDERS = 34;
+ *  enough that all seven were raised inside a few weeks, so "oldest waiting"
+ *  reads like a fortnight rather than like somebody forgot. */
+const LIVE_WINDOW_ORDERS = 30;
 
 /** `n` items spread evenly across a list, oldest first. */
 function spread<T>(list: T[], n: number): T[] {
@@ -348,13 +355,39 @@ function seed(): Complaint[] {
   const tail = eligible.slice(-LIVE_WINDOW_ORDERS);
   const body = eligible.slice(0, Math.max(0, eligible.length - LIVE_WINDOW_ORDERS));
   const settledWanted = Math.min(34, Math.max(16, Math.round(body.length * 0.04)));
-  const chosen = [...spread(body, settledWanted), ...spread(tail, LIVE_COUNT)];
+
+  // Flow and stage are settled before anything else, because what a
+  // complaint names and what evidence backs it both follow from the flow.
+  const plan: { order: Transaction; kind: ComplaintKind; stage: ComplaintStage }[] = [];
+  spread(tail, LIVE_COVER.length).forEach((order, i) => {
+    plan.push({ order, kind: LIVE_COVER[i][0], stage: LIVE_COVER[i][1] });
+  });
+
+  // The settled covers go at the newest end of the sample, not spread across
+  // the year. Two reasons: the first page of the list then shows a rejection
+  // and a resolved return beside the live ones, and the decision tiles read
+  // over 90 days, so a rejection eleven months back would leave "Approved"
+  // sitting at 100% with nothing to balance it.
+  const settledOrders = spread(body, settledWanted);
+  const coverSlots = new Map<number, [ComplaintKind, ComplaintStage]>();
+  SETTLED_COVER.forEach((pair, i) => {
+    const slot = Math.max(0, settledOrders.length - 1 - i * 2);
+    coverSlots.set(slot, pair);
+  });
+  settledOrders.forEach((order, i) => {
+    const cover = coverSlots.get(i);
+    if (cover) {
+      plan.push({ order, kind: cover[0], stage: cover[1] });
+      return;
+    }
+    const rolled: ComplaintKind = rand() < 0.42 ? "Not Received" : "Wrong or Damaged";
+    plan.push({ order, kind: rolled, stage: settledStage(rand(), rolled) });
+  });
 
   const drafts: Draft[] = [];
-  for (let i = 0; i < chosen.length; i++) {
-    const order = chosen[i];
+  for (let i = 0; i < plan.length; i++) {
+    const { order, kind, stage } = plan[i];
     if (!order) continue;
-    const kind: ComplaintKind = rand() < 0.42 ? "Not Received" : "Wrong or Damaged";
 
     // Which lines the customer named. A missing parcel takes the whole order
     // with it; a wrong item is usually one line out of several.
@@ -388,6 +421,7 @@ function seed(): Complaint[] {
       customerId: order.customerId,
       customerName: order.customerName,
       kind,
+      stage,
       lines,
       brandNames,
       reason: pick(REASONS[kind], rand()),
@@ -404,22 +438,8 @@ function seed(): Complaint[] {
     });
   }
 
-  // Newest first, then the newest few are the ones still running. Walking
-  // the live stages in turn rather than rolling them means every stage the
-  // page can show is on the first page of the list, which is what makes it
-  // a spec rather than a sample.
+  // Newest first, the order the page and its peek expect.
   drafts.sort((a, b) => b.loggedAt.localeCompare(a.loggedAt));
-  let turn = 0;
-  drafts.forEach((d, i) => {
-    if (i < LIVE_COUNT) {
-      const ladder = LIVE_STAGES[d.kind];
-      d.stage = ladder[turn % ladder.length];
-      turn++;
-    } else {
-      d.stage = settledStage(rand(), d.kind);
-    }
-  });
-
   return drafts.map((d) => fillTimestamps(d as Complaint, rand));
 }
 
@@ -496,7 +516,7 @@ function pick<T>(list: T[], roll: number): T {
 // writes back (complaint, returned item, replacement tracking).
 // v2: live stages go to the newest returns rather than being rolled, so the
 // queue is always something that could plausibly be waiting today.
-const STORAGE_KEY = "aroma_complaints_v4";
+const STORAGE_KEY = "aroma_complaints_v6";
 
 function load(): { complaints: Complaint[] } {
   if (typeof window === "undefined") return { complaints: seed() };

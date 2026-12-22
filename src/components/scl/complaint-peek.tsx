@@ -2,7 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Check, ExternalLink, FileImage, Info, PlayCircle, Truck, X } from "lucide-react";
+import {
+  Check,
+  Download,
+  ExternalLink,
+  FileImage,
+  Info,
+  Pause,
+  Play,
+  PlayCircle,
+  Truck,
+  X,
+} from "lucide-react";
 import { fmtDateTimeEN, fmtIDR } from "@/lib/fmt";
 import { todayWIBUtc } from "@/lib/wib";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -211,6 +222,203 @@ function timelineOf(c: Complaint): Event[] {
   return out;
 }
 
+/** A duration like "0:44" as seconds. */
+function durationSeconds(d?: string): number {
+  if (!d) return 30;
+  const [m, sec] = d.split(":").map(Number);
+  return (m || 0) * 60 + (sec || 0);
+}
+
+function clock(total: number): string {
+  const m = Math.floor(total / 60);
+  const sec = Math.floor(total % 60);
+  return `${m}:${String(sec).padStart(2, "0")}`;
+}
+
+/**
+ * The evidence, full size.
+ *
+ * The deck asks for a player on this flow in particular, and it is the right
+ * ask: the whole Wrong or Damaged decision turns on whether the seal was
+ * unbroken when the camera started, which is something you watch rather than
+ * read. The transport is real, so scrubbing to the moment the box opens
+ * works the way a reviewer expects it to.
+ *
+ * The frame carries the Return ID and the customer's name, because this is
+ * the one window where the reviewer is looking at the evidence alone, and
+ * evidence with no case number on it is how the wrong complaint gets decided.
+ */
+function EvidenceViewer({ c, onClose }: { c: Complaint; onClose: () => void }) {
+  const isVideo = c.evidence.kind === "Unboxing video";
+  const total = durationSeconds(c.evidence.duration);
+  const [playing, setPlaying] = useState(false);
+  const [at, setAt] = useState(0);
+
+  useEscapeKey(true, onClose);
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => {
+      setAt((t) => {
+        if (t + 0.25 >= total) {
+          setPlaying(false);
+          return total;
+        }
+        return t + 0.25;
+      });
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [playing, total]);
+
+  const pct = total ? (at / total) * 100 : 0;
+  const scrub = (e: React.MouseEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    setAt(Math.max(0, Math.min(total, ((e.clientX - box.left) / box.width) * total)));
+  };
+
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[60] grid place-items-center bg-black/70 p-6 animate-fade-in"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-3.5">
+          <div className="min-w-0">
+            <div className="truncate text-[14px] font-semibold">{c.evidence.name}</div>
+            <div className="text-[12px] text-muted-foreground">
+              {c.returnId} · {c.customerName} · sent on WhatsApp
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="press h-8 w-8 shrink-0 grid place-items-center rounded hover:bg-gray-100 text-muted-foreground transition-colors"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {isVideo ? (
+          <>
+            <div className="relative aspect-video bg-[#141013]">
+              {/* Down in the corner, not in the middle: the play control
+                  owns the centre of a video frame, and a caption behind it
+                  is a caption nobody can read. */}
+              <div className="absolute bottom-3 left-4 right-4">
+                <div className="text-[13px] font-medium text-white/80">
+                  Unboxing, {c.lines[0]?.brand ?? "the order"}
+                </div>
+                <div className="mt-0.5 text-[12px] text-white/45">
+                  {c.evidence.duration} · 1080x1920 · {c.invoice}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPlaying((v) => !v)}
+                aria-label={playing ? "Pause" : "Play"}
+                className="absolute inset-0 grid place-items-center transition-colors hover:bg-white/[0.04]"
+              >
+                <span className="grid h-14 w-14 place-items-center rounded-full bg-white/15 backdrop-blur transition-transform hover:scale-105">
+                  {playing ? (
+                    <Pause className="h-6 w-6 text-white" />
+                  ) : (
+                    <Play className="h-6 w-6 translate-x-0.5 text-white" />
+                  )}
+                </span>
+              </button>
+            </div>
+            <div className="flex items-center gap-3 px-5 py-3">
+              <button
+                type="button"
+                onClick={() => setPlaying((v) => !v)}
+                aria-label={playing ? "Pause" : "Play"}
+                className="press grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                {playing ? (
+                  <Pause className="h-3.5 w-3.5" />
+                ) : (
+                  <Play className="h-3.5 w-3.5 translate-x-px" />
+                )}
+              </button>
+              <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">
+                {clock(at)}
+              </span>
+              <div
+                role="slider"
+                aria-label="Seek"
+                aria-valuemin={0}
+                aria-valuemax={total}
+                aria-valuenow={Math.round(at)}
+                tabIndex={0}
+                onClick={scrub}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowRight") setAt((t) => Math.min(total, t + 1));
+                  if (e.key === "ArrowLeft") setAt((t) => Math.max(0, t - 1));
+                }}
+                className="h-1.5 flex-1 cursor-pointer rounded-full bg-border"
+              >
+                <div
+                  className="h-full rounded-full bg-primary transition-[width] duration-150"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">
+                {clock(total)}
+              </span>
+            </div>
+          </>
+        ) : (
+          <div className="bg-[#f6f3f1] p-6">
+            {/* The courier's own tracking page, which is what a Not Received
+                complaint is argued on. */}
+            <div className="mx-auto max-w-sm rounded-lg border border-border bg-white p-4 shadow-sm">
+              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                Courier tracking
+              </div>
+              <div className="mt-1 text-[15px] font-semibold tabular-nums">{c.invoice}</div>
+              <div className="mt-4 space-y-3">
+                {[
+                  { t: "In transit, sorting centre", d: "no movement since this scan" },
+                  { t: "Departed origin hub", d: "" },
+                  { t: "Picked up by courier", d: "" },
+                ].map((row, i) => (
+                  <div key={i} className="flex gap-2.5">
+                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary/70" />
+                    <div className="min-w-0">
+                      <div className="text-[13px] text-foreground">{row.t}</div>
+                      {row.d && <div className="text-[12px] text-muted-foreground">{row.d}</div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
+          <p className="min-w-0 text-[12px] text-muted-foreground">
+            {isVideo
+              ? "The seal has to be unbroken when the camera starts."
+              : "Compare the last scan with the promised delivery date."}
+          </p>
+          <button
+            type="button"
+            onClick={() => toast.info("Downloading the evidence", { description: c.evidence.name })}
+            className="press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border px-3 text-[12px] font-medium transition-colors hover:bg-gray-50"
+          >
+            <Download className="h-3.5 w-3.5" /> Download
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 /**
  * One return, opened from the list.
  *
@@ -224,6 +432,7 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
   const [reason, setReason] = useState("");
   const [courier, setCourier] = useState("JNE");
   const [awb, setAwb] = useState("");
+  const [viewing, setViewing] = useState(false);
   const events = useMemo(() => timelineOf(c), [c]);
 
   useEscapeKey(true, onClose);
@@ -397,11 +606,7 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
             <div className={`${LABEL} mb-1.5`}>{c.evidence.kind}</div>
             <button
               type="button"
-              onClick={() =>
-                toast.info("Opening the evidence", {
-                  description: `${c.evidence.name} comes from Odoo with the complaint.`,
-                })
-              }
+              onClick={() => setViewing(true)}
               className="press group flex w-full items-center gap-3 rounded-md border border-border bg-card/40 px-3 py-3 text-left transition-colors hover:border-primary/40 hover:bg-card"
             >
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
@@ -500,6 +705,7 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
           onShip={ship}
         />
       </div>
+      {viewing && <EvidenceViewer c={c} onClose={() => setViewing(false)} />}
     </div>,
     document.body,
   );
