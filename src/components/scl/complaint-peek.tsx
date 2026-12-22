@@ -2,20 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import {
-  Check,
-  Download,
-  ExternalLink,
-  FileImage,
-  Info,
-  Pause,
-  Play,
-  PlayCircle,
-  Truck,
-  X,
-} from "lucide-react";
+import { Check, Download, ExternalLink, Info, Maximize2, Pause, Play, X } from "lucide-react";
 import { fmtDateTimeEN, fmtIDR } from "@/lib/fmt";
-import { todayWIBUtc } from "@/lib/wib";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useEscapeKey } from "@/lib/use-escape-key";
 import { useCurrentUser } from "./session-store";
@@ -25,20 +13,22 @@ import {
   complaintStageSubtext,
   complaintsStore,
   type Complaint,
+  type ComplaintPhoto,
 } from "./complaints-store";
 
-const DAY_MS = 86_400_000;
 const LABEL = "text-[11px] uppercase tracking-wide text-muted-foreground";
 
-/** Whole days between two instants, floored, never negative. */
-function daysBetween(from: string | number, to: string | number): number {
-  const a = typeof from === "string" ? new Date(from).getTime() : from;
-  const b = typeof to === "string" ? new Date(to).getTime() : to;
-  return Math.max(0, Math.floor((b - a) / DAY_MS));
+/** A duration like "0:44" as seconds. */
+function durationSeconds(d?: string): number {
+  if (!d) return 30;
+  const [m, sec] = d.split(":").map(Number);
+  return (m || 0) * 60 + (sec || 0);
 }
 
-function dayLabel(n: number): string {
-  return n === 1 ? "1 day" : `${n} days`;
+function clock(total: number): string {
+  const m = Math.floor(total / 60);
+  const sec = Math.floor(total % 60);
+  return `${m}:${String(sec).padStart(2, "0")}`;
 }
 
 /**
@@ -82,177 +72,109 @@ function PeekRow({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-/**
- * One figure about this return.
- *
- * Each carries its own unit and, where the number only means something
- * against a target, the target with it: "4 days past" is a fact, "4 days
- * past, promised in 5" is a judgement someone can act on.
- */
-function Figure({ label, value, sub }: { label: string; value: string; sub?: string }) {
+/** A rule between the panel's sections. The detail rows, the evidence and
+ *  the history answer three different questions, and running them together
+ *  down one column left the reader to find the seams themselves. */
+function Divider() {
+  return <div className="-mx-5 border-t border-border" />;
+}
+
+/** The plate a photograph sits on until Odoo hands the file over. Plain on
+ *  purpose: it carries what the picture shows, and does not pretend to be
+ *  the picture. */
+function PhotoPlate({ photo, className = "" }: { photo: ComplaintPhoto; className?: string }) {
   return (
-    <div className="min-w-0 rounded-lg border border-border bg-card/50 px-3 py-2.5">
-      <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className="mt-1 truncate text-[15px] font-semibold tabular-nums text-foreground">
-        {value}
+    <span
+      className={`relative block overflow-hidden bg-gradient-to-br from-[#efe6e4] to-[#e2d2cf] ${className}`}
+    >
+      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent p-2.5 text-left">
+        <span className="block text-[12px] font-medium leading-snug text-white">
+          {photo.caption}
+        </span>
+      </span>
+    </span>
+  );
+}
+
+/** Play, timecode and a seek bar that really seeks, so scrubbing to the
+ *  moment the box opens works the way a reviewer expects it to. */
+function Transport({
+  at,
+  total,
+  playing,
+  setPlaying,
+  setAt,
+  compact = false,
+}: {
+  at: number;
+  total: number;
+  playing: boolean;
+  setPlaying: (f: (v: boolean) => boolean) => void;
+  setAt: (v: number) => void;
+  compact?: boolean;
+}) {
+  const pct = total ? (at / total) * 100 : 0;
+  return (
+    <div className={`flex items-center gap-2.5 ${compact ? "px-3 py-2.5" : "px-5 py-3"}`}>
+      <button
+        type="button"
+        onClick={() => setPlaying((v) => !v)}
+        aria-label={playing ? "Pause" : "Play"}
+        className="press grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
+      >
+        {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3 translate-x-px" />}
+      </button>
+      <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">{clock(at)}</span>
+      <div
+        role="slider"
+        aria-label="Seek"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={Math.round(at)}
+        tabIndex={0}
+        onClick={(e) => {
+          const box = e.currentTarget.getBoundingClientRect();
+          setAt(Math.max(0, Math.min(total, ((e.clientX - box.left) / box.width) * total)));
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight") setAt(Math.min(total, at + 1));
+          if (e.key === "ArrowLeft") setAt(Math.max(0, at - 1));
+        }}
+        className="h-1.5 flex-1 cursor-pointer rounded-full bg-border"
+      >
+        <div
+          className="h-full rounded-full bg-primary transition-[width] duration-150"
+          style={{ width: `${pct}%` }}
+        />
       </div>
-      {sub && <div className="mt-0.5 truncate text-[12px] text-muted-foreground">{sub}</div>}
+      <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">
+        {clock(total)}
+      </span>
     </div>
   );
 }
 
-/**
- * The four figures at the top of the panel, which are not the same four for
- * both flows.
- *
- * A missing parcel is a question about time: how long ago it shipped, what
- * it was promised by, and how far past that it now is. A wrong item is a
- * question about goods: which of them came back, what they are worth, and
- * how long the evidence runs. Showing one flow's four on the other would
- * mean showing blanks, so each gets its own.
- */
-function Figures({ c }: { c: Complaint }) {
-  // End of the Jakarta day rather than the exact instant: a day count that
-  // reads 9 on the server and 8 in the browser tears the hydration.
-  const now = todayWIBUtc() + DAY_MS - 1;
-  if (c.kind === "Not Received") {
-    const promised = c.slaDate ? new Date(c.slaDate).getTime() : null;
-    const over = promised ? daysBetween(promised, now) : 0;
-    return (
-      <div className="grid grid-cols-2 gap-2">
-        <Figure
-          label="Shipped"
-          value={c.shippedAt ? dayLabel(daysBetween(c.shippedAt, now)) + " ago" : "Not recorded"}
-          sub={c.shippedAt ? fmtDateTimeEN(c.shippedAt).split(",")[0] : undefined}
-        />
-        <Figure
-          label="Promised By"
-          value={promised ? fmtDateTimeEN(c.slaDate!).split(",")[0] : "Not recorded"}
-          sub={promised ? "delivery SLA on the order" : undefined}
-        />
-        <Figure
-          label="Past SLA"
-          value={promised ? dayLabel(over) : "Unknown"}
-          sub={promised ? "when the chat raised it" : undefined}
-        />
-        <Figure
-          label="Order Value"
-          value={fmtIDR(c.value)}
-          sub={`${c.lines.length} line${c.lines.length === 1 ? "" : "s"}, the whole parcel`}
-        />
-      </div>
-    );
-  }
-  const pcs = c.lines.reduce((n, l) => n + l.qty, 0);
-  return (
-    <div className="grid grid-cols-2 gap-2">
-      <Figure
-        label="Items Claimed"
-        value={`${pcs} pcs`}
-        sub={`across ${c.lines.length} line${c.lines.length === 1 ? "" : "s"}`}
-      />
-      <Figure label="Return Value" value={fmtIDR(c.value)} sub="the claimed lines only" />
-      <Figure
-        label="Evidence"
-        value={c.evidence.duration ?? "Attached"}
-        sub="unboxing video, unbroken seal"
-      />
-      <Figure
-        label="Raised"
-        value={dayLabel(daysBetween(c.orderDate, c.loggedAt)) + " after order"}
-        sub="policy window is 3 days"
-      />
-    </div>
-  );
-}
-
-type Event = { at: string; title: string; body?: string; arma?: string };
-
-/** The return's own history, built from the record rather than stored
- *  separately, so it cannot drift from the fields the page reads. */
-function timelineOf(c: Complaint): Event[] {
-  const out: Event[] = [
-    {
-      at: c.loggedAt,
-      title: "Complaint logged",
-      body: `ARMA verified order ${c.invoice} and opened ${c.returnId}.`,
-      arma: "Told the customer the complaint is in review.",
-    },
-  ];
-  if (c.reviewedAt) {
-    const rejected = c.stage === "Rejected";
-    out.push({
-      at: c.reviewedAt,
-      title: rejected ? "Complaint rejected" : "Complaint approved",
-      body: c.rejectionReason ?? `Reviewed by ${c.reviewedBy ?? "the warehouse"}.`,
-      arma: rejected
-        ? "Told the customer it was turned down, and why."
-        : c.kind === "Not Received"
-          ? "Told the customer a replacement is on its way."
-          : "Sent the pickup instructions and asked for consent to share the number.",
-    });
-  }
-  if (c.pickup?.consentAt) {
-    out.push({
-      at: c.pickup.consentAt,
-      title: "Pickup arranged",
-      body: `${c.pickup.courier} collecting, AWB ${c.pickup.awb}. Return shipping paid by Aroma Abadi.`,
-    });
-  }
-  if (c.pickup?.receivedAt) {
-    out.push({ at: c.pickup.receivedAt, title: "Item received at warehouse" });
-  }
-  if (c.itemReviewedAt) {
-    const rejected = c.stage === "Item Rejected";
-    out.push({
-      at: c.itemReviewedAt,
-      title: rejected ? "Returned item rejected" : "Returned item approved",
-      body: c.itemRejectionReason,
-      arma: rejected ? "Told the customer the item failed inspection." : undefined,
-    });
-  }
-  if (c.replacement) {
-    out.push({
-      at: c.replacement.shippedAt,
-      title: "Replacement shipped",
-      body: `${c.replacement.courier}, AWB ${c.replacement.awb}.`,
-      arma: "Sent the customer the tracking link.",
-    });
-  }
-  return out;
-}
-
-/** A duration like "0:44" as seconds. */
-function durationSeconds(d?: string): number {
-  if (!d) return 30;
-  const [m, sec] = d.split(":").map(Number);
-  return (m || 0) * 60 + (sec || 0);
-}
-
-function clock(total: number): string {
-  const m = Math.floor(total / 60);
-  const sec = Math.floor(total % 60);
-  return `${m}:${String(sec).padStart(2, "0")}`;
-}
+type Showing = { kind: "video" } | { kind: "photo"; index: number };
 
 /**
  * The evidence, full size.
  *
- * The deck asks for a player on this flow in particular, and it is the right
- * ask: the whole Wrong or Damaged decision turns on whether the seal was
- * unbroken when the camera started, which is something you watch rather than
- * read. The transport is real, so scrubbing to the moment the box opens
- * works the way a reviewer expects it to.
- *
- * The frame carries the Return ID and the customer's name, because this is
- * the one window where the reviewer is looking at the evidence alone, and
- * evidence with no case number on it is how the wrong complaint gets decided.
+ * The one window where the reviewer is looking at the evidence alone, so it
+ * carries the Return ID and the customer's name: evidence with no case
+ * number on it is how the wrong complaint gets decided.
  */
-function EvidenceViewer({ c, onClose }: { c: Complaint; onClose: () => void }) {
-  const isVideo = c.evidence.kind === "Unboxing video";
+function EvidenceViewer({
+  c,
+  show,
+  onClose,
+}: {
+  c: Complaint;
+  show: Showing;
+  onClose: () => void;
+}) {
   const total = durationSeconds(c.evidence.duration);
-  const [playing, setPlaying] = useState(false);
   const [at, setAt] = useState(0);
+  const [playing, setPlaying] = useState(show.kind === "video");
 
   useEscapeKey(true, onClose);
   useEffect(() => {
@@ -269,25 +191,21 @@ function EvidenceViewer({ c, onClose }: { c: Complaint; onClose: () => void }) {
     return () => window.clearInterval(id);
   }, [playing, total]);
 
-  const pct = total ? (at / total) * 100 : 0;
-  const scrub = (e: React.MouseEvent<HTMLDivElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    setAt(Math.max(0, Math.min(total, ((e.clientX - box.left) / box.width) * total)));
-  };
+  const name = show.kind === "video" ? c.evidence.name : c.photos[show.index]?.name;
 
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] grid place-items-center bg-black/70 p-6 animate-fade-in"
+      className="fixed inset-0 z-[60] grid place-items-center bg-black/75 p-6 animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
+        className="w-full max-w-3xl overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-3.5">
           <div className="min-w-0">
-            <div className="truncate text-[14px] font-semibold">{c.evidence.name}</div>
+            <div className="truncate text-[14px] font-semibold">{name}</div>
             <div className="text-[12px] text-muted-foreground">
               {c.returnId} · {c.customerName} · sent on WhatsApp
             </div>
@@ -302,12 +220,9 @@ function EvidenceViewer({ c, onClose }: { c: Complaint; onClose: () => void }) {
           </button>
         </div>
 
-        {isVideo ? (
+        {show.kind === "video" ? (
           <>
             <div className="relative aspect-video bg-[#141013]">
-              {/* Down in the corner, not in the middle: the play control
-                  owns the centre of a video frame, and a caption behind it
-                  is a caption nobody can read. */}
               <div className="absolute bottom-3 left-4 right-4">
                 <div className="text-[13px] font-medium text-white/80">
                   Unboxing, {c.lines[0]?.brand ?? "the order"}
@@ -331,84 +246,28 @@ function EvidenceViewer({ c, onClose }: { c: Complaint; onClose: () => void }) {
                 </span>
               </button>
             </div>
-            <div className="flex items-center gap-3 px-5 py-3">
-              <button
-                type="button"
-                onClick={() => setPlaying((v) => !v)}
-                aria-label={playing ? "Pause" : "Play"}
-                className="press grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                {playing ? (
-                  <Pause className="h-3.5 w-3.5" />
-                ) : (
-                  <Play className="h-3.5 w-3.5 translate-x-px" />
-                )}
-              </button>
-              <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">
-                {clock(at)}
-              </span>
-              <div
-                role="slider"
-                aria-label="Seek"
-                aria-valuemin={0}
-                aria-valuemax={total}
-                aria-valuenow={Math.round(at)}
-                tabIndex={0}
-                onClick={scrub}
-                onKeyDown={(e) => {
-                  if (e.key === "ArrowRight") setAt((t) => Math.min(total, t + 1));
-                  if (e.key === "ArrowLeft") setAt((t) => Math.max(0, t - 1));
-                }}
-                className="h-1.5 flex-1 cursor-pointer rounded-full bg-border"
-              >
-                <div
-                  className="h-full rounded-full bg-primary transition-[width] duration-150"
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-              <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">
-                {clock(total)}
-              </span>
-            </div>
+            <Transport
+              at={at}
+              total={total}
+              playing={playing}
+              setPlaying={setPlaying}
+              setAt={setAt}
+            />
           </>
         ) : (
           <div className="bg-[#f6f3f1] p-6">
-            {/* The courier's own tracking page, which is what a Not Received
-                complaint is argued on. */}
-            <div className="mx-auto max-w-sm rounded-lg border border-border bg-white p-4 shadow-sm">
-              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                Courier tracking
-              </div>
-              <div className="mt-1 text-[15px] font-semibold tabular-nums">{c.invoice}</div>
-              <div className="mt-4 space-y-3">
-                {[
-                  { t: "In transit, sorting centre", d: "no movement since this scan" },
-                  { t: "Departed origin hub", d: "" },
-                  { t: "Picked up by courier", d: "" },
-                ].map((row, i) => (
-                  <div key={i} className="flex gap-2.5">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary/70" />
-                    <div className="min-w-0">
-                      <div className="text-[13px] text-foreground">{row.t}</div>
-                      {row.d && <div className="text-[12px] text-muted-foreground">{row.d}</div>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <PhotoPlate
+              photo={c.photos[show.index]}
+              className="mx-auto aspect-[4/3] w-full max-w-xl rounded-lg border border-border"
+            />
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
-          <p className="min-w-0 text-[12px] text-muted-foreground">
-            {isVideo
-              ? "The seal has to be unbroken when the camera starts."
-              : "Compare the last scan with the promised delivery date."}
-          </p>
+        <div className="flex items-center justify-end border-t border-border px-5 py-3">
           <button
             type="button"
-            onClick={() => toast.info("Downloading the evidence", { description: c.evidence.name })}
-            className="press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border px-3 text-[12px] font-medium transition-colors hover:bg-gray-50"
+            onClick={() => toast.info("Downloading the evidence", { description: name })}
+            className="press inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-[12px] font-medium transition-colors hover:bg-gray-50"
           >
             <Download className="h-3.5 w-3.5" /> Download
           </button>
@@ -420,6 +279,182 @@ function EvidenceViewer({ c, onClose }: { c: Complaint; onClose: () => void }) {
 }
 
 /**
+ * The unboxing video, playable where it sits.
+ *
+ * The whole Wrong or Damaged decision turns on whether the seal was unbroken
+ * when the camera started, so the reviewer should be able to watch it
+ * without opening anything first. Download and full screen sit at the right
+ * of the heading, out of the way of the picture.
+ */
+function InlineVideo({ c, onExpand }: { c: Complaint; onExpand: () => void }) {
+  const total = durationSeconds(c.evidence.duration);
+  const [playing, setPlaying] = useState(false);
+  const [at, setAt] = useState(0);
+
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => {
+      setAt((t) => {
+        if (t + 0.25 >= total) {
+          setPlaying(false);
+          return total;
+        }
+        return t + 0.25;
+      });
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [playing, total]);
+
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center justify-between gap-3">
+        <span className={LABEL}>Unboxing Video</span>
+        <span className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => toast.info("Downloading the evidence", { description: c.evidence.name })}
+            aria-label="Download the video"
+            title="Download"
+            className="press grid h-7 w-7 place-items-center rounded text-muted-foreground transition-colors hover:bg-gray-100 hover:text-foreground"
+          >
+            <Download className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onExpand}
+            aria-label="Open the video full screen"
+            title="Full screen"
+            className="press grid h-7 w-7 place-items-center rounded text-muted-foreground transition-colors hover:bg-gray-100 hover:text-foreground"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </button>
+        </span>
+      </div>
+      <div className="overflow-hidden rounded-md border border-border">
+        <div className="relative aspect-video bg-[#141013]">
+          <div className="absolute bottom-2.5 left-3 right-3">
+            <div className="text-[12px] font-medium text-white/75">
+              Unboxing, {c.lines[0]?.brand ?? "the order"}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPlaying((v) => !v)}
+            aria-label={playing ? "Pause" : "Play"}
+            className="absolute inset-0 grid place-items-center transition-colors hover:bg-white/[0.04]"
+          >
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-white/15 backdrop-blur transition-transform hover:scale-105">
+              {playing ? (
+                <Pause className="h-5 w-5 text-white" />
+              ) : (
+                <Play className="h-5 w-5 translate-x-0.5 text-white" />
+              )}
+            </span>
+          </button>
+        </div>
+        <Transport
+          compact
+          at={at}
+          total={total}
+          playing={playing}
+          setPlaying={setPlaying}
+          setAt={setAt}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** What the customer photographed: the one they are making their case with,
+ *  and the rest small underneath. Pressing a small one brings it up. */
+function Photos({
+  photos,
+  active,
+  setActive,
+  onExpand,
+}: {
+  photos: ComplaintPhoto[];
+  active: number;
+  setActive: (i: number) => void;
+  onExpand: () => void;
+}) {
+  if (photos.length === 0) return null;
+  const shown = photos[Math.min(active, photos.length - 1)];
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center justify-between gap-3">
+        <span className={LABEL}>Photos ({photos.length})</span>
+        <button
+          type="button"
+          onClick={onExpand}
+          aria-label="Open the photo full screen"
+          title="Full screen"
+          className="press grid h-7 w-7 place-items-center rounded text-muted-foreground transition-colors hover:bg-gray-100 hover:text-foreground"
+        >
+          <Maximize2 className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      <button
+        type="button"
+        onClick={onExpand}
+        className="press block w-full overflow-hidden rounded-md border border-border transition-colors hover:border-primary/40"
+      >
+        <PhotoPlate photo={shown} className="aspect-[4/3] w-full" />
+      </button>
+      {photos.length > 1 && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {photos.map((ph, i) => (
+            <button
+              key={ph.name}
+              type="button"
+              onClick={() => setActive(i)}
+              aria-label={ph.caption}
+              title={ph.caption}
+              aria-pressed={i === active}
+              className={`press h-14 w-16 overflow-hidden rounded border transition-all ${
+                i === active
+                  ? "border-primary ring-1 ring-primary/30"
+                  : "border-border opacity-70 hover:opacity-100"
+              }`}
+            >
+              <span className="block h-full w-full bg-gradient-to-br from-[#efe6e4] to-[#e2d2cf]" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+type Event = { at: string; title: string };
+
+/** The return's own history, built from the record rather than stored
+ *  separately, so it cannot drift from the fields the page reads. What each
+ *  step meant is not spelled out under it: the titles are the story, and a
+ *  sentence under every one of them turned a timeline into a transcript. */
+function timelineOf(c: Complaint): Event[] {
+  const out: Event[] = [{ at: c.loggedAt, title: "Complaint logged" }];
+  if (c.reviewedAt) {
+    out.push({
+      at: c.reviewedAt,
+      title: c.stage === "Rejected" ? "Complaint rejected" : "Complaint approved",
+    });
+  }
+  if (c.pickup?.consentAt) out.push({ at: c.pickup.consentAt, title: "Pickup arranged" });
+  if (c.pickup?.receivedAt) {
+    out.push({ at: c.pickup.receivedAt, title: "Item received at warehouse" });
+  }
+  if (c.itemReviewedAt) {
+    out.push({
+      at: c.itemReviewedAt,
+      title: c.stage === "Item Rejected" ? "Returned item rejected" : "Returned item approved",
+    });
+  }
+  if (c.replacement) out.push({ at: c.replacement.shippedAt, title: "Replacement shipped" });
+  return out;
+}
+
+/**
  * One return, opened from the list.
  *
  * Portaled to <body> because the page's cards are backdrop-filtered, which
@@ -428,29 +463,30 @@ function EvidenceViewer({ c, onClose }: { c: Complaint; onClose: () => void }) {
  */
 export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => void }) {
   const user = useCurrentUser();
-  const [mode, setMode] = useState<"idle" | "reject" | "reject-item" | "ship">("idle");
+  const [mode, setMode] = useState<"idle" | "reject" | "reject-item">("idle");
   const [reason, setReason] = useState("");
-  const [courier, setCourier] = useState("JNE");
-  const [awb, setAwb] = useState("");
-  const [viewing, setViewing] = useState(false);
+  const [photo, setPhoto] = useState(0);
+  const [showing, setShowing] = useState<Showing | null>(null);
   const events = useMemo(() => timelineOf(c), [c]);
+  const isVideoFlow = c.evidence.kind === "Unboxing video";
 
-  useEscapeKey(true, onClose);
-  // A different return in the same panel starts from a clean bar: a reason
-  // typed against one complaint must never be submitted against another.
+  // Escape closes the viewer first and the panel only once it is gone.
+  useEscapeKey(showing === null, onClose);
+  // A different return in the same panel starts clean: a reason typed
+  // against one complaint must never be submitted against another.
   useEffect(() => {
     setMode("idle");
     setReason("");
-    setAwb("");
+    setPhoto(0);
+    setShowing(null);
   }, [c.id]);
 
   const approve = () => {
     complaintsStore.reviewComplaint(c.id, "approve", user.name);
     toast.success(`${c.returnId} approved`, {
-      description:
-        c.kind === "Not Received"
-          ? `ARMA has told ${c.customerName} a replacement is coming.`
-          : `ARMA has sent ${c.customerName} the pickup instructions.`,
+      description: isVideoFlow
+        ? `ARMA has sent ${c.customerName} the pickup instructions.`
+        : `ARMA has told ${c.customerName} a replacement is coming.`,
     });
   };
   const reject = () => {
@@ -465,7 +501,7 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
   const approveItem = () => {
     complaintsStore.reviewItem(c.id, "approve");
     toast.success("Returned item approved", {
-      description: `${c.returnId} is ready for a replacement.`,
+      description: `${c.returnId} is cleared for a replacement.`,
     });
   };
   const rejectItem = () => {
@@ -476,20 +512,6 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
     });
     setMode("idle");
     setReason("");
-  };
-  const ship = () => {
-    if (!awb.trim()) return;
-    complaintsStore.shipReplacement(
-      c.id,
-      courier,
-      awb.trim(),
-      `https://cekresi.com/?noresi=${awb.trim()}`,
-    );
-    toast.success("Replacement shipped", {
-      description: `ARMA has sent ${c.customerName} the tracking link.`,
-    });
-    setMode("idle");
-    setAwb("");
   };
 
   if (typeof document === "undefined") return null;
@@ -516,10 +538,6 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-5 space-y-4 text-[13px]">
-          {/* The figures lead, because the decision the bar below asks for is
-              made on them. Which four they are depends on the flow. */}
-          <Figures c={c} />
-
           <PeekRow label="Status">
             <span className="inline-flex items-center gap-1.5">
               <span
@@ -565,9 +583,23 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
             </Link>
           </PeekRow>
 
+          {c.replacement && (
+            <PeekRow label="Replacement">
+              <a
+                href={c.replacement.trackingUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-medium tabular-nums text-primary hover:underline"
+              >
+                {c.replacement.courier} {c.replacement.awb}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </PeekRow>
+          )}
+
           <div>
             <div className={`${LABEL} mb-2`}>
-              {c.kind === "Not Received" ? "Everything in the parcel" : "Claimed items"}
+              {isVideoFlow ? "Claimed Items" : "Everything in the parcel"}
             </div>
             <ul className="divide-y divide-border rounded-md border border-border overflow-hidden">
               {c.lines.map((l, idx) => (
@@ -593,67 +625,26 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
             </ul>
           </div>
 
-          <div>
-            <div className={`${LABEL} mb-1.5`}>What the customer said</div>
+          <Divider />
+
+          <div className="space-y-3 pt-1">
+            <div className={LABEL}>Complaint Details</div>
             <p className="rounded-md border border-border bg-card/40 px-3 py-2.5 text-[13px] leading-relaxed text-foreground/90">
               {c.reason}
             </p>
+            {isVideoFlow && <InlineVideo c={c} onExpand={() => setShowing({ kind: "video" })} />}
+            <Photos
+              photos={c.photos}
+              active={photo}
+              setActive={setPhoto}
+              onExpand={() => setShowing({ kind: "photo", index: photo })}
+            />
           </div>
 
-          {/* The evidence is the whole basis for the decision, so it gets a
-              panel of its own rather than a line in a list. */}
-          <div>
-            <div className={`${LABEL} mb-1.5`}>{c.evidence.kind}</div>
-            <button
-              type="button"
-              onClick={() => setViewing(true)}
-              className="press group flex w-full items-center gap-3 rounded-md border border-border bg-card/40 px-3 py-3 text-left transition-colors hover:border-primary/40 hover:bg-card"
-            >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
-                {c.evidence.kind === "Unboxing video" ? (
-                  <PlayCircle className="h-5 w-5" />
-                ) : (
-                  <FileImage className="h-5 w-5" />
-                )}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium text-foreground">
-                  {c.evidence.name}
-                </span>
-                <span className="block text-[12px] text-muted-foreground">
-                  {c.evidence.duration
-                    ? `${c.evidence.duration} long, sent on WhatsApp`
-                    : "Sent on WhatsApp"}
-                </span>
-              </span>
-            </button>
-          </div>
+          <Divider />
 
-          {c.replacement && (
-            <div>
-              <div className={`${LABEL} mb-1.5`}>Replacement</div>
-              <div className="rounded-md border border-border bg-card/40 px-3 py-2.5 space-y-1">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[13px] font-medium">{c.replacement.courier}</span>
-                  <span className="text-[13px] tabular-nums text-muted-foreground">
-                    {c.replacement.awb}
-                  </span>
-                </div>
-                <a
-                  href={c.replacement.trackingUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[12px] text-primary hover:underline"
-                >
-                  Track the replacement
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              </div>
-            </div>
-          )}
-
-          <div>
-            <div className={`${LABEL} mb-2`}>Return journey</div>
+          <div className="pt-1">
+            <div className={`${LABEL} mb-2`}>Return Journey</div>
             <ol className="space-y-3">
               {events.map((e, i) => (
                 <li key={i} className="flex gap-3">
@@ -666,16 +657,6 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
                   <div className="min-w-0 flex-1 pb-0.5">
                     <div className="text-[13px] font-medium text-foreground">{e.title}</div>
                     <div className="text-[11px] text-muted-foreground">{fmtDateTimeEN(e.at)}</div>
-                    {e.body && (
-                      <div className="mt-1 text-[12px] leading-relaxed text-foreground/80">
-                        {e.body}
-                      </div>
-                    )}
-                    {e.arma && (
-                      <div className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-                        ARMA: {e.arma}
-                      </div>
-                    )}
                   </div>
                 </li>
               ))}
@@ -683,29 +664,24 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
           </div>
         </div>
 
-        {/* The decision rides at the foot of the panel, always in reach of
-            the thumb and always visible however far the evidence above has
-            been scrolled. It only appears when there is a decision to make:
-            a return waiting on the customer or on a courier has nothing for
-            anyone here to press. */}
+        {/* The decision rides at the foot of the panel, always in reach and
+            always visible however far the evidence above has been scrolled.
+            It appears only when there is a decision to make here: a return
+            waiting on a courier, or on Odoo to raise the replacement, has
+            nothing for anyone on this page to press. */}
         <ActionBar
           c={c}
           mode={mode}
           setMode={setMode}
           reason={reason}
           setReason={setReason}
-          courier={courier}
-          setCourier={setCourier}
-          awb={awb}
-          setAwb={setAwb}
           onApprove={approve}
           onReject={reject}
           onApproveItem={approveItem}
           onRejectItem={rejectItem}
-          onShip={ship}
         />
       </div>
-      {viewing && <EvidenceViewer c={c} onClose={() => setViewing(false)} />}
+      {showing && <EvidenceViewer c={c} show={showing} onClose={() => setShowing(null)} />}
     </div>,
     document.body,
   );
@@ -723,9 +699,6 @@ const DANGER =
 const QUIET =
   "press inline-flex h-9 items-center justify-center rounded-md border border-border px-3 " +
   "text-[13px] font-medium text-muted-foreground transition-colors hover:bg-gray-50";
-const FIELD =
-  "h-9 w-full rounded-md border border-border bg-card px-2.5 text-[13px] " +
-  "focus:outline-none focus:ring-1 focus:ring-primary/40";
 
 function ActionBar({
   c,
@@ -733,30 +706,20 @@ function ActionBar({
   setMode,
   reason,
   setReason,
-  courier,
-  setCourier,
-  awb,
-  setAwb,
   onApprove,
   onReject,
   onApproveItem,
   onRejectItem,
-  onShip,
 }: {
   c: Complaint;
-  mode: "idle" | "reject" | "reject-item" | "ship";
-  setMode: (m: "idle" | "reject" | "reject-item" | "ship") => void;
+  mode: "idle" | "reject" | "reject-item";
+  setMode: (m: "idle" | "reject" | "reject-item") => void;
   reason: string;
   setReason: (v: string) => void;
-  courier: string;
-  setCourier: (v: string) => void;
-  awb: string;
-  setAwb: (v: string) => void;
   onApprove: () => void;
   onReject: () => void;
   onApproveItem: () => void;
   onRejectItem: () => void;
-  onShip: () => void;
 }) {
   // A reason is not optional. The customer is told why within the minute, so
   // "Rejected" with nothing after it would reach them as an empty message.
@@ -774,7 +737,7 @@ function ActionBar({
             placeholder={
               item ? "e.g. item came back used" : "e.g. tracking shows it was signed for"
             }
-            className={`mt-1.5 ${FIELD}`}
+            className="mt-1.5 h-9 w-full rounded-md border border-border bg-card px-2.5 text-[13px] focus:outline-none focus:ring-1 focus:ring-primary/40"
           />
         </label>
         <p className="mt-1.5 text-[12px] text-muted-foreground">
@@ -791,49 +754,6 @@ function ActionBar({
             onClick={item ? onRejectItem : onReject}
           >
             Send Rejection
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (mode === "ship") {
-    return (
-      <div className={BAR}>
-        <div className="grid grid-cols-[110px_1fr] gap-2">
-          <label className="block text-[12px] font-medium text-foreground">
-            Courier
-            <select
-              value={courier}
-              onChange={(e) => setCourier(e.target.value)}
-              className={`mt-1.5 ${FIELD} scl-native-select`}
-            >
-              {["JNE", "SiCepat", "AnterAja", "J&T Express"].map((o) => (
-                <option key={o}>{o}</option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-[12px] font-medium text-foreground">
-            Tracking number
-            <input
-              autoFocus
-              value={awb}
-              onChange={(e) => setAwb(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && onShip()}
-              placeholder="e.g. 760412938845"
-              className={`mt-1.5 ${FIELD} tabular-nums`}
-            />
-          </label>
-        </div>
-        <p className="mt-1.5 text-[12px] text-muted-foreground">
-          ARMA sends {c.customerName} the tracking link as soon as this is saved.
-        </p>
-        <div className="mt-3 flex items-center gap-2">
-          <button type="button" className={QUIET} onClick={() => setMode("idle")}>
-            Back
-          </button>
-          <button type="button" className={PRIMARY} disabled={!awb.trim()} onClick={onShip}>
-            <Truck className="h-3.5 w-3.5" /> Save and Notify
           </button>
         </div>
       </div>
@@ -861,9 +781,6 @@ function ActionBar({
   if (c.stage === "Item Under Review") {
     return (
       <div className={BAR}>
-        <p className="mb-2.5 text-[12px] text-muted-foreground">
-          The item is here. Approving it clears the replacement to go out.
-        </p>
         <div className="flex items-center gap-2">
           <button type="button" className={DANGER} onClick={() => setMode("reject-item")}>
             <X className="h-3.5 w-3.5" /> Reject Item
@@ -872,19 +789,6 @@ function ActionBar({
             <Check className="h-3.5 w-3.5" /> Approve Item
           </button>
         </div>
-      </div>
-    );
-  }
-
-  if (c.stage === "Awaiting Replacement") {
-    return (
-      <div className={BAR}>
-        <p className="mb-2.5 text-[12px] text-muted-foreground">
-          Hand the replacement to the courier, then put its tracking number in here.
-        </p>
-        <button type="button" className={`${PRIMARY} w-full`} onClick={() => setMode("ship")}>
-          <Truck className="h-3.5 w-3.5" /> Enter Tracking Number
-        </button>
       </div>
     );
   }

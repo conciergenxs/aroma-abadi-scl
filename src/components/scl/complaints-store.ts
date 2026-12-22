@@ -79,7 +79,7 @@ export const COMPLAINT_STAGE_SUBTEXT: Record<ComplaintStage, string> = {
   "In Transit to Warehouse": "The courier has the item and is bringing it in.",
   "Item Under Review": "Waiting on you. The item is here, so inspect it and approve or reject it.",
   "Item Rejected": "The returned item failed inspection. ARMA has told the customer why.",
-  "Awaiting Replacement": "Waiting on you. Send the replacement and enter its tracking link.",
+  "Awaiting Replacement": "Approved. Odoo is raising the replacement order and its tracking link.",
   "Replacement Shipped": "The replacement is with the courier and the customer has the link.",
   Resolved: "The replacement arrived. Nothing left to do.",
 };
@@ -110,13 +110,11 @@ export function complaintStageBadge(stage: string) {
   return "border-emerald-700 bg-emerald-600 text-white"; // Resolved
 }
 
-/** The stages where the warehouse is the one being waited on. The sidebar
- *  counter and the first tile both read this, so they can never disagree. */
-export const ACTIONABLE_STAGES: ComplaintStage[] = [
-  "Awaiting Review",
-  "Item Under Review",
-  "Awaiting Replacement",
-];
+/** The two stages that are waiting on somebody here to look and decide. The
+ *  sidebar counter and the first tile both read this, so the number beside
+ *  the nav item and the number on the page can never disagree. Shipping the
+ *  replacement is not on the list: Odoo does that. */
+export const REVIEW_STAGES: ComplaintStage[] = ["Awaiting Review", "Item Under Review"];
 
 /** Still running: not yet at either exit and not yet resolved. */
 export function isOpenComplaint(c: Complaint): boolean {
@@ -137,13 +135,23 @@ export type ComplaintLine = {
   unitPrice: number;
 };
 
-/** What the customer sent to back the complaint up. */
+/** What the customer sent to back the complaint up: the headline file, which
+ *  is a video on one flow and a screenshot on the other. */
 export type ComplaintEvidence = {
   kind: "Screenshot" | "Unboxing video";
   /** What the file is called where it landed. */
   name: string;
   /** Video only. */
   duration?: string;
+};
+
+/** One image the customer sent with the complaint. Every complaint has at
+ *  least one, because the chat will not raise one without a picture, and
+ *  most have two or three: people send the parcel, the label and the item. */
+export type ComplaintPhoto = {
+  name: string;
+  /** What it shows, in the words the reviewer needs. */
+  caption: string;
 };
 
 /** The courier leg of a return, which only a Wrong or Damaged complaint has:
@@ -189,6 +197,8 @@ export type Complaint = {
   /** The customer's own words, as the chat recorded them. */
   reason: string;
   evidence: ComplaintEvidence;
+  /** Everything the customer photographed, newest first. */
+  photos: ComplaintPhoto[];
   /** When the chat logged it and the row appeared here. */
   loggedAt: string;
   reviewedAt?: string;
@@ -232,6 +242,23 @@ const REASONS: Record<ComplaintKind, string[]> = {
     "Yang datang varian 50 mL padahal saya order yang 100 mL.",
     "Kotaknya penyok parah dan produknya ikut rusak di dalam.",
     "Saya pesan dua item, yang sampai cuma satu dan yang satunya beda produk.",
+  ],
+};
+
+/** What the customer photographs, per flow. A missing parcel is argued from
+ *  screens: the tracking page, the courier's reply, the address they gave. A
+ *  wrong or damaged item is argued from the thing itself. */
+const PHOTO_SETS: Record<ComplaintKind, string[]> = {
+  "Not Received": [
+    "Courier tracking page, last scan",
+    "Chat with the courier",
+    "Delivery address on the order",
+  ],
+  "Wrong or Damaged": [
+    "The item as it came out of the box",
+    "Shipping label on the parcel",
+    "The outer box",
+    "Seal and batch code",
   ],
 };
 
@@ -433,6 +460,12 @@ function seed(): Complaint[] {
               name: `unboxing-${order.invoice}.mp4`,
               duration: `0:${String(18 + Math.floor(rand() * 40)).padStart(2, "0")}`,
             },
+      // Two or three pictures, which is what people send: one is never
+      // enough to settle a complaint and nobody sends ten.
+      photos: PHOTO_SETS[kind].slice(0, 2 + Math.floor(rand() * 2)).map((caption, k) => ({
+        name: `${kind === "Not Received" ? "scr" : "img"}-${order.invoice}-${k + 1}.jpg`,
+        caption,
+      })),
       loggedAt: new Date(loggedMs).toISOString(),
       value,
     });
@@ -516,7 +549,7 @@ function pick<T>(list: T[], roll: number): T {
 // writes back (complaint, returned item, replacement tracking).
 // v2: live stages go to the newest returns rather than being rolled, so the
 // queue is always something that could plausibly be waiting today.
-const STORAGE_KEY = "aroma_complaints_v6";
+const STORAGE_KEY = "aroma_complaints_v7";
 
 function load(): { complaints: Complaint[] } {
   if (typeof window === "undefined") return { complaints: seed() };
@@ -606,16 +639,6 @@ export const complaintsStore = {
     }));
   },
 
-  /** The one thing the warehouse types in rather than decides: where the
-   *  replacement is and how the customer can follow it. */
-  shipReplacement(id: string, courier: string, awb: string, trackingUrl: string) {
-    update(id, (c) => ({
-      ...c,
-      stage: "Replacement Shipped",
-      replacement: { courier, awb, trackingUrl, shippedAt: new Date().toISOString() },
-    }));
-  },
-
   reseed() {
     state = { complaints: seed() };
     emit();
@@ -626,8 +649,7 @@ export function useComplaintsStore() {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
-/** How many returns are sitting in the warehouse's own queues. The sidebar
- *  counter and the first tile both read this. */
-export function actionableCount(complaints: Complaint[]): number {
-  return complaints.filter((c) => ACTIONABLE_STAGES.includes(c.stage)).length;
+/** How many returns are waiting on a decision here. */
+export function reviewCount(complaints: Complaint[]): number {
+  return complaints.filter((c) => REVIEW_STAGES.includes(c.stage)).length;
 }

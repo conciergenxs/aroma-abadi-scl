@@ -247,11 +247,12 @@ export function AppShell({
     !(i.full && LITE_MODE) &&
     !(i.perm && previewed?.id === i.perm);
   const visibleTopNav = topNav.filter(canSee);
-  // The counter beside Complaints. Read from the store rather than written
-  // into the nav table, so it is the real queue and not a number someone has
-  // to remember to update. Same source as the page's first tile.
+  // The counter beside Complaints: how many returns are waiting on somebody
+  // here to look and decide, and nothing else. Read from the store rather
+  // than written into the nav table, so it is the real queue and not a
+  // number someone has to remember to update.
   const { complaints } = useComplaintsStore();
-  const complaintQueue = actionableCount(complaints);
+  const complaintQueue = reviewCount(complaints);
   const badgeFor = (i: NavItem) => (i.to === "/complaints" ? complaintQueue : i.badge);
   const visibleBottomNav = bottomNav.filter(canSee);
   const navigate = useNavigate();
@@ -905,7 +906,7 @@ export function ChannelDot({ channel }: { channel: "whatsapp" }) {
 }
 
 import { sessionStore, useCurrentUser, roleCan, type Capability } from "./session-store";
-import { actionableCount, useComplaintsStore } from "./complaints-store";
+import { reviewCount, useComplaintsStore } from "./complaints-store";
 import { LITE_MODE } from "@/lib/feature-flags";
 import {
   usePreviewedCondition,

@@ -5,7 +5,7 @@ import {
   COMPLAINT_KINDS,
   COMPLAINT_KIND_LABEL,
   COMPLAINT_STAGES,
-  ACTIONABLE_STAGES,
+  REVIEW_STAGES,
   complaintStageBadge,
   complaintStageSubtext,
   isOpenComplaint,
@@ -132,12 +132,7 @@ function ComplaintsPage() {
     const now = todayWIBUtc() + DAY_MS - 1;
     const since = new Date(now - WINDOW_DAYS * DAY_MS).toISOString();
 
-    const queue = complaints.filter((c) => ACTIONABLE_STAGES.includes(c.stage));
-    const oldest = queue.reduce<string | null>(
-      (old, c) => (!old || c.loggedAt < old ? c.loggedAt : old),
-      null,
-    );
-    const waitingDays = oldest ? Math.floor((now - new Date(oldest).getTime()) / DAY_MS) : 0;
+    const queue = complaints.filter((c) => REVIEW_STAGES.includes(c.stage));
 
     const reviewed = complaints.filter((c) => c.reviewedAt && c.reviewedAt >= since);
     const approved = reviewed.filter((c) => c.stage !== "Rejected");
@@ -163,7 +158,6 @@ function ComplaintsPage() {
 
     return {
       queue: queue.length,
-      waitingDays,
       approvalRate: reviewed.length ? approved.length / reviewed.length : 0,
       reviewedCount: reviewed.length,
       medianReview: median(reviewHours),
@@ -177,46 +171,45 @@ function ComplaintsPage() {
   return (
     <AppShell
       title="Complaints"
-      subtitle="Every return ARMA has raised, and the three calls that move it"
+      subtitle="Every return ARMA has raised, and the two calls that move it"
     >
       <div className="space-y-5">
-        {/* Five figures, and the first one is the queue the sidebar counts. */}
+        {/* Five figures, the first of them the queue the sidebar counts.
+            Label, then figure, and nothing under it: what each one measures
+            is in the label and its unit is in the figure, so the sentence
+            that used to sit underneath was repeating one or the other. It
+            waits in the tile's tooltip instead. */}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3 stagger">
           <StatCard
-            label="In Your Queue"
+            label="Needs Review"
             value={`${fmtNum(stats.queue)} returns`}
-            sub={
-              stats.queue === 0
-                ? "nothing waiting on the warehouse"
-                : `oldest waiting ${stats.waitingDays === 0 ? "under a day" : `${stats.waitingDays} day${stats.waitingDays === 1 ? "" : "s"}`}`
-            }
             icon={AlertTriangle}
             urgent={stats.queue > 0}
+            title="Complaints waiting on a decision here, and returned items waiting to be inspected. The same number the sidebar carries."
           />
           <StatCard
             label="Approved · Last 90 Days"
             value={fmtPctDec(stats.approvalRate)}
-            sub={`of ${fmtNum(stats.reviewedCount)} complaints reviewed`}
             icon={PackageCheck}
+            title={`Share of the ${stats.reviewedCount} complaints reviewed in the last 90 days that were approved.`}
           />
           <StatCard
             label="Median Decision · Last 90 Days"
             value={stats.reviewedCount ? hoursLabel(stats.medianReview) : "No reviews yet"}
-            sub="logged to decided, target 24h"
-            title="Half of the complaints reviewed in the last 90 days were decided faster than this, measured from the moment ARMA logged them."
             icon={Clock}
+            title="Half of the complaints reviewed in the last 90 days were decided faster than this, measured from the moment ARMA logged them. The target is 24 hours."
           />
           <StatCard
             label="Replaced · Last 90 Days"
             value={fmtIDR(stats.replacedValue)}
-            sub={`${fmtNum(stats.replacedCount)} replacement${stats.replacedCount === 1 ? "" : "s"} sent out`}
             icon={Repeat2}
+            title={`Goods sent out again on the ${stats.replacedCount} replacements shipped in the last 90 days.`}
           />
           <StatCard
             label="Returns in Flight"
             value={`${fmtNum(stats.inFlight)} items`}
-            sub={`${fmtIDR(stats.openValue)} still open`}
             icon={Undo2}
+            title={`${fmtIDR(stats.openValue)} of goods on returns that are collected, in transit or waiting to be inspected.`}
           />
         </div>
 
@@ -499,14 +492,12 @@ function Td({ children }: { children: React.ReactNode }) {
 function StatCard({
   label,
   value,
-  sub,
   icon: Icon,
   urgent = false,
   title,
 }: {
   label: string;
   value: string;
-  sub: string;
   icon: typeof Search;
   urgent?: boolean;
   title?: string;
@@ -527,8 +518,7 @@ function StatCard({
       </div>
       <div className="min-w-0">
         <div className="text-[11px] text-muted-foreground">{label}</div>
-        <div className="stat-value text-[14px] font-semibold mt-0.5 truncate">{value}</div>
-        <div className="mt-0.5 text-[12px] leading-snug text-muted-foreground">{sub}</div>
+        <div className="stat-value text-[15px] font-semibold mt-1 truncate">{value}</div>
       </div>
     </div>
   );
