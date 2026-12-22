@@ -27,6 +27,7 @@ import {
   ChevronLeft,
   UserPlus,
   Radio,
+  PackageX,
   Receipt,
   Package,
   BadgeCheck,
@@ -126,6 +127,7 @@ type NavItem = {
     | "/broadcasts"
     | "/templates"
     | "/transactions"
+    | "/complaints"
     | "/sku"
     | "/promo-codes"
     | "/referral"
@@ -170,6 +172,17 @@ const topNav: NavItem[] = [
     to: "/transactions",
     label: "Transactions",
     icon: Receipt,
+    needs: "transactions",
+    perm: "transactions",
+  },
+  // Directly under Transactions, because a return is an order that went
+  // wrong and whoever is looking for one has just looked at the other. Its
+  // counter is filled in at render time, not here: the number is however
+  // many returns are sitting in the warehouse's queues right now.
+  {
+    to: "/complaints",
+    label: "Complaints",
+    icon: PackageX,
     needs: "transactions",
     perm: "transactions",
   },
@@ -221,6 +234,12 @@ export function AppShell({
     !(i.full && LITE_MODE) &&
     !(i.perm && previewed?.id === i.perm);
   const visibleTopNav = topNav.filter(canSee);
+  // The counter beside Complaints. Read from the store rather than written
+  // into the nav table, so it is the real queue and not a number someone has
+  // to remember to update. Same source as the page's first tile.
+  const { complaints } = useComplaintsStore();
+  const complaintQueue = actionableCount(complaints);
+  const badgeFor = (i: NavItem) => (i.to === "/complaints" ? complaintQueue : i.badge);
   const visibleBottomNav = bottomNav.filter(canSee);
   const navigate = useNavigate();
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -320,7 +339,7 @@ export function AppShell({
                 to={item.to}
                 label={item.label}
                 active={active}
-                badge={item.badge}
+                badge={badgeFor(item)}
                 Icon={Icon}
                 expanded={expanded}
               />
@@ -347,7 +366,7 @@ export function AppShell({
                 to={item.to}
                 label={item.label}
                 active={active}
-                badge={item.badge}
+                badge={badgeFor(item)}
                 Icon={Icon}
                 expanded={expanded}
               />
@@ -386,7 +405,7 @@ export function AppShell({
                   to={item.to}
                   label={item.label}
                   active={item.exact ? pathname === item.to : pathname.startsWith(item.to)}
-                  badge={item.badge}
+                  badge={badgeFor(item)}
                   Icon={item.icon}
                   expanded
                 />
@@ -410,7 +429,7 @@ export function AppShell({
                   to={item.to}
                   label={item.label}
                   active={item.exact ? pathname === item.to : pathname.startsWith(item.to)}
-                  badge={item.badge}
+                  badge={badgeFor(item)}
                   Icon={item.icon}
                   expanded
                 />
@@ -846,6 +865,7 @@ export function ChannelDot({ channel }: { channel: "whatsapp" }) {
 }
 
 import { sessionStore, useCurrentUser, roleCan, type Capability } from "./session-store";
+import { actionableCount, useComplaintsStore } from "./complaints-store";
 import { LITE_MODE } from "@/lib/feature-flags";
 import {
   usePreviewedCondition,

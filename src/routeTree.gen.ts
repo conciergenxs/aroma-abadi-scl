@@ -14,6 +14,7 @@ import { Route as AccessDeniedRouteImport } from './routes/access-denied'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ChannelsRouteImport } from './routes/channels'
 import { Route as CompanyRouteImport } from './routes/company'
+import { Route as ComplaintsRouteImport } from './routes/complaints'
 import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -67,6 +68,11 @@ const ChannelsRoute = ChannelsRouteImport.update({
 const CompanyRoute = CompanyRouteImport.update({
   id: '/company',
   path: '/company',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComplaintsRoute = ComplaintsRouteImport.update({
+  id: '/complaints',
+  path: '/complaints',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactsRoute = ContactsRouteImport.update({
@@ -223,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/channels': typeof ChannelsRoute
   '/company': typeof CompanyRoute
+  '/complaints': typeof ComplaintsRoute
   '/contacts': typeof ContactsRouteWithChildren
   '/inbox': typeof InboxRoute
   '/privacy': typeof PrivacyRoute
@@ -259,6 +266,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/channels': typeof ChannelsRoute
   '/company': typeof CompanyRoute
+  '/complaints': typeof ComplaintsRoute
   '/contacts': typeof ContactsRouteWithChildren
   '/inbox': typeof InboxRoute
   '/privacy': typeof PrivacyRoute
@@ -296,6 +304,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/channels': typeof ChannelsRoute
   '/company': typeof CompanyRoute
+  '/complaints': typeof ComplaintsRoute
   '/contacts': typeof ContactsRouteWithChildren
   '/inbox': typeof InboxRoute
   '/privacy': typeof PrivacyRoute
@@ -334,6 +343,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/channels'
     | '/company'
+    | '/complaints'
     | '/contacts'
     | '/inbox'
     | '/privacy'
@@ -370,6 +380,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/channels'
     | '/company'
+    | '/complaints'
     | '/contacts'
     | '/inbox'
     | '/privacy'
@@ -406,6 +417,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/channels'
     | '/company'
+    | '/complaints'
     | '/contacts'
     | '/inbox'
     | '/privacy'
@@ -443,6 +455,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ChannelsRoute: typeof ChannelsRoute
   CompanyRoute: typeof CompanyRoute
+  ComplaintsRoute: typeof ComplaintsRoute
   ContactsRoute: typeof ContactsRouteWithChildren
   InboxRoute: typeof InboxRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -504,6 +517,13 @@ declare module '@tanstack/react-router' {
       path: '/company'
       fullPath: '/company'
       preLoaderRoute: typeof CompanyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/complaints': {
+      id: '/complaints'
+      path: '/complaints'
+      fullPath: '/complaints'
+      preLoaderRoute: typeof ComplaintsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contacts': {
@@ -746,6 +766,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ChannelsRoute: ChannelsRoute,
   CompanyRoute: CompanyRoute,
+  ComplaintsRoute: ComplaintsRoute,
   ContactsRoute: ContactsRouteWithChildren,
   InboxRoute: InboxRoute,
   PrivacyRoute: PrivacyRoute,

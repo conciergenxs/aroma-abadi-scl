@@ -11,7 +11,10 @@ const BRAND_BY_SKU_PREFIX: Record<string, string> = {
   BM: "BareMinerals",
 };
 
-function brandFromSkuCode(skuCode: string): string {
+/** The brand a SKU code belongs to. Exported because the complaints list
+ *  reads it too: a complaint names lines rather than whole orders, so its
+ *  Brand column has to be built from the lines that were actually named. */
+export function brandFromSkuCode(skuCode: string): string {
   return BRAND_BY_SKU_PREFIX[skuCode.split("-")[0]] ?? "Other";
 }
 
