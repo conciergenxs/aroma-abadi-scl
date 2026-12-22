@@ -16,7 +16,16 @@ import {
   type ComplaintPhoto,
 } from "./complaints-store";
 
-const LABEL = "text-[11px] uppercase tracking-wide text-muted-foreground";
+const LABEL = "text-[12px] uppercase tracking-wide text-muted-foreground";
+
+/** The small controls that sit beside a heading. Given a surface and an edge
+ *  of their own so they read as things to press rather than as decoration on
+ *  the label next to them. */
+const ICON_BTN =
+  "press grid h-7 w-7 place-items-center rounded-md border border-border bg-card text-muted-foreground " +
+  "shadow-sm transition-all duration-150 hover:-translate-y-px hover:border-primary/40 " +
+  "hover:text-primary hover:shadow focus-visible:outline-none focus-visible:ring-2 " +
+  "focus-visible:ring-primary/40";
 
 /** A duration like "0:44" as seconds. */
 function durationSeconds(d?: string): number {
@@ -172,7 +181,7 @@ function EvidenceViewer({
   show: Showing;
   onClose: () => void;
 }) {
-  const total = durationSeconds(c.evidence.duration);
+  const total = durationSeconds(c.evidence?.duration);
   const [at, setAt] = useState(0);
   const [playing, setPlaying] = useState(show.kind === "video");
 
@@ -191,7 +200,7 @@ function EvidenceViewer({
     return () => window.clearInterval(id);
   }, [playing, total]);
 
-  const name = show.kind === "video" ? c.evidence.name : c.photos[show.index]?.name;
+  const name = show.kind === "video" ? c.evidence?.name : c.photos?.[show.index]?.name;
 
   if (typeof document === "undefined") return null;
   return createPortal(
@@ -228,7 +237,7 @@ function EvidenceViewer({
                   Unboxing, {c.lines[0]?.brand ?? "the order"}
                 </div>
                 <div className="mt-0.5 text-[12px] text-white/45">
-                  {c.evidence.duration} · 1080x1920 · {c.invoice}
+                  {c.evidence?.duration} · 1080x1920 · {c.invoice}
                 </div>
               </div>
               <button
@@ -267,7 +276,7 @@ function EvidenceViewer({
           <button
             type="button"
             onClick={() => toast.info("Downloading the evidence", { description: name })}
-            className="press inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-[12px] font-medium transition-colors hover:bg-gray-50"
+            className="press inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-[12px] font-medium shadow-sm transition-all duration-150 hover:-translate-y-px hover:border-primary/40 hover:text-primary hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <Download className="h-3.5 w-3.5" /> Download
           </button>
@@ -287,7 +296,7 @@ function EvidenceViewer({
  * of the heading, out of the way of the picture.
  */
 function InlineVideo({ c, onExpand }: { c: Complaint; onExpand: () => void }) {
-  const total = durationSeconds(c.evidence.duration);
+  const total = durationSeconds(c.evidence?.duration);
   const [playing, setPlaying] = useState(false);
   const [at, setAt] = useState(0);
 
@@ -312,10 +321,12 @@ function InlineVideo({ c, onExpand }: { c: Complaint; onExpand: () => void }) {
         <span className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => toast.info("Downloading the evidence", { description: c.evidence.name })}
+            onClick={() =>
+              toast.info("Downloading the evidence", { description: c.evidence?.name })
+            }
             aria-label="Download the video"
             title="Download"
-            className="press grid h-7 w-7 place-items-center rounded text-muted-foreground transition-colors hover:bg-gray-100 hover:text-foreground"
+            className={ICON_BTN}
           >
             <Download className="h-3.5 w-3.5" />
           </button>
@@ -324,7 +335,7 @@ function InlineVideo({ c, onExpand }: { c: Complaint; onExpand: () => void }) {
             onClick={onExpand}
             aria-label="Open the video full screen"
             title="Full screen"
-            className="press grid h-7 w-7 place-items-center rounded text-muted-foreground transition-colors hover:bg-gray-100 hover:text-foreground"
+            className={ICON_BTN}
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
@@ -389,7 +400,7 @@ function Photos({
           onClick={onExpand}
           aria-label="Open the photo full screen"
           title="Full screen"
-          className="press grid h-7 w-7 place-items-center rounded text-muted-foreground transition-colors hover:bg-gray-100 hover:text-foreground"
+          className={ICON_BTN}
         >
           <Maximize2 className="h-3.5 w-3.5" />
         </button>
@@ -468,7 +479,10 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
   const [photo, setPhoto] = useState(0);
   const [showing, setShowing] = useState<Showing | null>(null);
   const events = useMemo(() => timelineOf(c), [c]);
-  const isVideoFlow = c.evidence.kind === "Unboxing video";
+  const isVideoFlow = c.kind === "Wrong or Damaged";
+  // A payload written before photos existed would otherwise take the panel
+  // down on a property of undefined.
+  const photos = c.photos ?? [];
 
   // Escape closes the viewer first and the panel only once it is gone.
   useEscapeKey(showing === null, onClose);
@@ -523,7 +537,7 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
           <div>
             <div className={LABEL}>Return ID</div>
             <div className="text-base font-semibold tabular-nums">{c.returnId}</div>
-            <div className="text-[11px] text-muted-foreground mt-1">
+            <div className="text-[12px] text-muted-foreground mt-1">
               Logged {fmtDateTimeEN(c.loggedAt)}
             </div>
           </div>
@@ -548,6 +562,28 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
               <StageHint stage={c.stage} />
             </span>
           </PeekRow>
+
+          {/* The reason is the answer to the first question anybody asks
+              about a refused return, and the customer already has it: ARMA
+              sent them these exact words. Keeping it out of the panel left
+              the reviewer who opens it next with no way to see what was
+              decided or why. */}
+          {(c.rejectionReason || c.itemRejectionReason) && (
+            <div className="rounded-md border border-rose-200 bg-rose-50/70 px-3 py-2.5">
+              <div className="text-[12px] font-medium text-rose-900">
+                {c.itemRejectionReason
+                  ? "Why the item was turned down"
+                  : "Why this was turned down"}
+              </div>
+              <p className="mt-1 text-[13px] leading-relaxed text-rose-900/85">
+                {c.itemRejectionReason ?? c.rejectionReason}
+              </p>
+              <p className="mt-1.5 text-[12px] text-rose-900/60">
+                {c.reviewedBy ? `${c.reviewedBy}, ` : ""}
+                {fmtDateTimeEN(c.itemReviewedAt ?? c.reviewedAt ?? c.loggedAt)}
+              </p>
+            </div>
+          )}
 
           <PeekRow label="Complaint">
             <span className="font-medium">{COMPLAINT_KIND_LABEL[c.kind]}</span>
@@ -634,7 +670,7 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
             </p>
             {isVideoFlow && <InlineVideo c={c} onExpand={() => setShowing({ kind: "video" })} />}
             <Photos
-              photos={c.photos}
+              photos={photos}
               active={photo}
               setActive={setPhoto}
               onExpand={() => setShowing({ kind: "photo", index: photo })}
@@ -656,7 +692,7 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
                   </span>
                   <div className="min-w-0 flex-1 pb-0.5">
                     <div className="text-[13px] font-medium text-foreground">{e.title}</div>
-                    <div className="text-[11px] text-muted-foreground">{fmtDateTimeEN(e.at)}</div>
+                    <div className="text-[12px] text-muted-foreground">{fmtDateTimeEN(e.at)}</div>
                   </div>
                 </li>
               ))}
@@ -688,17 +724,33 @@ export function ComplaintPeek({ c, onClose }: { c: Complaint; onClose: () => voi
 }
 
 const BAR = "shrink-0 border-t border-border bg-background/95 backdrop-blur px-5 py-4";
+
+/**
+ * The panel's controls, raised off the surface.
+ *
+ * Both decisions carry their own fill and their own coloured shadow rather
+ * than one being solid and the other an outline. They are not a safe choice
+ * and a risky one: the reviewer has to pick one, and an outlined Reject read
+ * as the lesser option on a panel where refusing is as ordinary as
+ * approving. The shadow takes its hue from the button, so each sits in its
+ * own light instead of a grey one borrowed from the card behind it.
+ */
+const BTN_BASE =
+  "press inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-4 text-[13px] " +
+  "font-medium transition-all duration-150 hover:-translate-y-px " +
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 " +
+  "disabled:opacity-40 disabled:cursor-not-allowed disabled:translate-y-0 disabled:shadow-none";
 const PRIMARY =
-  "press inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-emerald-600 px-4 " +
-  "text-[13px] font-medium text-white transition-colors hover:bg-emerald-700 " +
-  "disabled:opacity-40 disabled:cursor-not-allowed";
+  `${BTN_BASE} flex-1 bg-emerald-600 text-white ring-1 ring-inset ring-white/20 ` +
+  "shadow-[0_8px_18px_-8px_rgba(5,150,105,0.65)] hover:bg-emerald-700 " +
+  "hover:shadow-[0_12px_22px_-8px_rgba(5,150,105,0.8)] focus-visible:ring-emerald-500/60";
 const DANGER =
-  "press inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-rose-300 " +
-  "px-4 text-[13px] font-medium text-rose-700 transition-colors hover:bg-rose-50 " +
-  "disabled:opacity-40 disabled:cursor-not-allowed";
+  `${BTN_BASE} flex-1 bg-rose-600 text-white ring-1 ring-inset ring-white/20 ` +
+  "shadow-[0_8px_18px_-8px_rgba(225,29,72,0.65)] hover:bg-rose-700 " +
+  "hover:shadow-[0_12px_22px_-8px_rgba(225,29,72,0.8)] focus-visible:ring-rose-500/60";
 const QUIET =
-  "press inline-flex h-9 items-center justify-center rounded-md border border-border px-3 " +
-  "text-[13px] font-medium text-muted-foreground transition-colors hover:bg-gray-50";
+  `${BTN_BASE} border border-border bg-card px-3 text-foreground shadow-sm ` +
+  "hover:border-gray-300 hover:bg-white hover:shadow focus-visible:ring-primary/40";
 
 function ActionBar({
   c,

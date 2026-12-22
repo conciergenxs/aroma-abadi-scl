@@ -125,6 +125,15 @@ function ComplaintsPage() {
   // answer for, so every tile is either a queue, a rate or a clock. Each
   // carries its unit and the window it covers: a bare "68%" on a page like
   // this is a number nobody can act on.
+  // The window, named by the day it opens on rather than as "Last 90 Days".
+  // The Transactions tiles put a real date in their label and these now read
+  // the same way: a date is something a reader can check against a calendar,
+  // and a relative phrase is something they have to work out.
+  const windowStart = useMemo(
+    () => fmtDateEN(new Date(todayWIBUtc() + DAY_MS - 1 - WINDOW_DAYS * DAY_MS).toISOString()),
+    [],
+  );
+
   const stats = useMemo(() => {
     // Resolved to the Jakarta day, not the millisecond, so the figures are
     // the same in the server render and in the hydrated one. Same anchor the
@@ -135,7 +144,6 @@ function ComplaintsPage() {
     const queue = complaints.filter((c) => REVIEW_STAGES.includes(c.stage));
 
     const reviewed = complaints.filter((c) => c.reviewedAt && c.reviewedAt >= since);
-    const approved = reviewed.filter((c) => c.stage !== "Rejected");
     const reviewHours = reviewed
       .filter((c) => c.reviewedAt)
       .map((c) => hoursBetween(c.loggedAt, c.reviewedAt!));
@@ -158,7 +166,6 @@ function ComplaintsPage() {
 
     return {
       queue: queue.length,
-      approvalRate: reviewed.length ? approved.length / reviewed.length : 0,
       reviewedCount: reviewed.length,
       medianReview: median(reviewHours),
       replacedValue,
@@ -174,11 +181,13 @@ function ComplaintsPage() {
       subtitle="Every return ARMA has raised, and the two calls that move it"
     >
       <div className="space-y-5">
-        {/* Five figures, the first of them the queue the sidebar counts.
-            Label, then figure, and nothing under it: what each one measures
-            is in the label and its unit is in the figure, so the sentence
-            that used to sit underneath was repeating one or the other. It
-            waits in the tile's tooltip instead. */}
+        {/* Four figures, and they answer four different questions in the
+            order someone running this desk asks them: what is on my desk,
+            what goods are moving, how fast are we answering, and what has it
+            cost. The approval rate went: it moves slowly, it is derivable
+            from the Status filter, and none of the other four can be had
+            another way. The first two are about right now, the last two
+            about the window their label names. */}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3 stagger">
           <StatCard
             label="Needs Review"
@@ -188,28 +197,22 @@ function ComplaintsPage() {
             title="Complaints waiting on a decision here, and returned items waiting to be inspected. The same number the sidebar carries."
           />
           <StatCard
-            label="Approved · Last 90 Days"
-            value={fmtPctDec(stats.approvalRate)}
-            icon={PackageCheck}
-            title={`Share of the ${stats.reviewedCount} complaints reviewed in the last 90 days that were approved.`}
-          />
-          <StatCard
-            label="Median Decision · Last 90 Days"
-            value={stats.reviewedCount ? hoursLabel(stats.medianReview) : "No reviews yet"}
-            icon={Clock}
-            title="Half of the complaints reviewed in the last 90 days were decided faster than this, measured from the moment ARMA logged them. The target is 24 hours."
-          />
-          <StatCard
-            label="Replaced · Last 90 Days"
-            value={fmtIDR(stats.replacedValue)}
-            icon={Repeat2}
-            title={`Goods sent out again on the ${stats.replacedCount} replacements shipped in the last 90 days.`}
-          />
-          <StatCard
             label="Returns in Flight"
             value={`${fmtNum(stats.inFlight)} items`}
             icon={Undo2}
             title={`${fmtIDR(stats.openValue)} of goods on returns that are collected, in transit or waiting to be inspected.`}
+          />
+          <StatCard
+            label={`Median Decision · Since ${windowStart}`}
+            value={stats.reviewedCount ? hoursLabel(stats.medianReview) : "No reviews yet"}
+            icon={Clock}
+            title="Half of the complaints reviewed in this window were decided faster than this, measured from the moment ARMA logged them. The target is 24 hours."
+          />
+          <StatCard
+            label={`Replaced · Since ${windowStart}`}
+            value={fmtIDR(stats.replacedValue)}
+            icon={Repeat2}
+            title={`Goods sent out again on the ${stats.replacedCount} replacements shipped since then.`}
           />
         </div>
 

@@ -29,13 +29,6 @@ export const COMPLAINT_KIND_LABEL: Record<ComplaintKind, string> = {
   "Wrong or Damaged": "Incorrect or damaged item",
 };
 
-/** What the customer has to show before the complaint is logged. The chat
- *  will not raise one without it, which is why every record carries one. */
-export const COMPLAINT_EVIDENCE: Record<ComplaintKind, "Screenshot" | "Unboxing video"> = {
-  "Not Received": "Screenshot",
-  "Wrong or Damaged": "Unboxing video",
-};
-
 /**
  * Where a return has got to.
  *
@@ -196,7 +189,9 @@ export type Complaint = {
   brandNames: string[];
   /** The customer's own words, as the chat recorded them. */
   reason: string;
-  evidence: ComplaintEvidence;
+  /** The headline file. A video on the Wrong or Damaged flow; the other
+   *  flow argues from the photographs below instead. */
+  evidence?: ComplaintEvidence;
   /** Everything the customer photographed, newest first. */
   photos: ComplaintPhoto[];
   /** When the chat logged it and the row appeared here. */
@@ -452,14 +447,17 @@ function seed(): Complaint[] {
       lines,
       brandNames,
       reason: pick(REASONS[kind], rand()),
+      // Only the video flow has a headline file. A missing parcel is argued
+      // from the screenshots below, so there is nothing to put here that the
+      // photographs do not already carry.
       evidence:
-        kind === "Not Received"
-          ? { kind: "Screenshot", name: `tracking-${order.invoice}.jpg` }
-          : {
+        kind === "Wrong or Damaged"
+          ? {
               kind: "Unboxing video",
               name: `unboxing-${order.invoice}.mp4`,
               duration: `0:${String(18 + Math.floor(rand() * 40)).padStart(2, "0")}`,
-            },
+            }
+          : undefined,
       // Two or three pictures, which is what people send: one is never
       // enough to settle a complaint and nobody sends ten.
       photos: PHOTO_SETS[kind].slice(0, 2 + Math.floor(rand() * 2)).map((caption, k) => ({
@@ -549,7 +547,7 @@ function pick<T>(list: T[], roll: number): T {
 // writes back (complaint, returned item, replacement tracking).
 // v2: live stages go to the newest returns rather than being rolled, so the
 // queue is always something that could plausibly be waiting today.
-const STORAGE_KEY = "aroma_complaints_v7";
+const STORAGE_KEY = "aroma_complaints_v8";
 
 function load(): { complaints: Complaint[] } {
   if (typeof window === "undefined") return { complaints: seed() };
